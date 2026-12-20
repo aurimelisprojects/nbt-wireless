@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: CarPlay or Android Auto over the cable
+    url: https://github.com/valinet/nbt-aacp
+    about: Problems that also happen without this add-on belong to the host program.
