@@ -3,6 +3,8 @@
 **Wireless CarPlay and Android Auto on the original NBT (iDrive 4), running on the head unit itself.** It uses the car's
 own Bluetooth and a small 5 GHz USB Wi-Fi adapter. No bridge board, no dongle with its own system.
 
+<img width="420" alt="CarPlay on the car's screen" src="docs/carplay.jpg" />
+
 It is an add-on for **[valinet/nbt-aacp](https://github.com/valinet/nbt-aacp)**, which brings CarPlay and Android Auto over the cable to the NBT.
 That project does the picture, the sound and the controls; this one only replaces the cable. All credit for the host program goes
 to its authors.
