@@ -55,11 +55,12 @@ How far each of these is proven, and in what: [What is proven](#what-is-proven).
    - The host program must know the car's Bluetooth address: switch **"Maintain Bluetooth" off** in its settings in iDrive, restart the NBT and wait a
      minute. `check` tells you when it is missing.
    - **iPhone and Android** both work, over the cable and wirelessly. One phone of either kind is enough.
-   - **iPhone: the head unit may need the coding `BTAS_IAP` = `aktiv`** (iAP over Bluetooth). Before the iPhone joins the Wi-Fi it talks to the NBT over
-     this Bluetooth channel. This add-on was only tried in a car where the channel works; whether it works without the coding is not known. The
-     host program's author found it switched off on his test car although the order option 6NR was there, and gives this sign: with the coding off,
-     iDrive shows **no cover art** when music plays from an iPhone over Bluetooth. If your iPhone connects over Bluetooth but wireless CarPlay never
-     starts, code the head unit (`HU_NBT`) with BimmerCode (expert mode) or E-Sys, then connect the iPhone again from iDrive.
+   - **The head unit may need the coding `BTAS_IAP` = `aktiv`** (iAP over Bluetooth). Both phones start over this one Bluetooth channel of the NBT
+     before they join the Wi-Fi: the iPhone talks to the NBT on it, and for Android Auto this add-on borrows the same channel. It was only tried in
+     a car where the channel works; whether it works without the coding is not known, for either phone. The host program's author found it
+     switched off on his test car although the order option 6NR was there, and gives this sign: with the coding off, iDrive shows **no cover art**
+     when music plays from an iPhone over Bluetooth. If your phone connects over Bluetooth but wireless CarPlay or Android Auto never starts, code
+     the head unit (`HU_NBT`) with BimmerCode (expert mode) or E-Sys, then connect the phone again from iDrive.
 
 ## Install
 
