@@ -205,7 +205,7 @@ installed, or better try without it first.
 | Switching phones | without restarting the head unit: iPhone → Android about **20 s**, Android → iPhone about **22 s** (each measured once) |
 | Starting by itself | after restarts of the head unit |
 | iDrive Touch pad | swipes and double tap drive CarPlay and Android Auto; the sensitivity setting works. "Hold 0.6 s" and "off" not tried yet (see [src/touchpad/](src/touchpad/README.md)) |
-| Connecting animation | while CarPlay connects, an animation instead of the text page: the English one with this version (see [src/langas/](src/langas/README.md)) |
+| Connecting animation | while CarPlay connects, an animation instead of the text page: the English one, with every iDrive language of the car (see [src/langas/](src/langas/README.md)) |
 | Over the cable | each phone works when it is plugged in in place of the Wi-Fi adapter |
 | Tests without a car | 69 situations of the controller, each run in two shells (138 runs, 668 checks), plus tests of the installer, the touch pad, the connecting animation and the Bluetooth and Wi-Fi programs |
 

@@ -71,4 +71,4 @@ texts were drawn over it:
 - In a car (2026-12-14 and 15, Lithuanian pictures only, started by hand): the decoder shows the pictures, and CarPlay's picture follows them.
 - In a car with the programs of nbt-wireless v2026.12.20.3, installed there on 2026-12-20 under the earlier version number v2026.12.20.2
   (byte for byte the same programs, only the version file differs), used since: the English pictures, then CarPlay's picture.
-- The Lithuanian pictures with this version, the language choice and the screen check: at home and in an NBT emulator only.
+- In that car, with every iDrive language it offers: the English pictures.
