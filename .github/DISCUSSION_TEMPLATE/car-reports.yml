@@ -34,9 +34,11 @@ body:
     id: screen
     attributes:
       label: Central screen
+      description: The connecting animation is shown on the wide 1280x480 screens only.
       options:
         - 8.8" wide (1280x480)
-        - 6.5" (800x480)
+        - 10.25" wide (1280x480)
+        - Smaller (6.5")
         - I do not know
     validations:
       required: true
