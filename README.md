@@ -45,7 +45,7 @@ How far each of these is proven, and in what: [What is proven](#what-is-proven).
    ([commit `be19f03`](https://github.com/valinet/nbt-aacp/commit/be19f03d58da62f6528e1e372c041db5efacb4dc)). Other versions may work; the installer tells you that yours is not that version.
 3. **SSH root access** to the NBT and an **ENET cable**. Both are explained in the host program's README.
 4. **The USB Wi-Fi adapter TP-Link Archer T2U Nano (AC600).** It goes into the NBT's USB port, where the phone's cable was. `install.py check`
-   tells you whether the NBT sees it (its USB ID is `2357:011e`; another adapter is not recognised).
+   tells you whether the NBT sees it (its USB ID is `2357:011e`).
 5. A computer with **Windows, macOS or Linux** and [Python](https://www.python.org/downloads/) 3.9 or newer. The installation into a real car was
    only done from macOS so far; on Windows 11 and Linux the installer was tested over SSH against a make-believe NBT.
 6. Your phone paired with the car over Bluetooth. An iPhone, an Android phone, or both.
