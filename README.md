@@ -138,8 +138,9 @@ language is Lithuanian. It is shown **only on a 1280x480 screen**, and ends by i
 ### Optional: the changed iDrive plugin
 
 Our changed copy of the host program's iDrive plugin adds **Settings > Touchpad** and **Settings > Language** (iDrive's language, or
-Lithuanian) to the CarPlay menu, translates that menu into iDrive's languages and keeps CarPlay out of the way of the parking display
-and reverse gear. You build a package from the host program's official installer and install it with that installer:
+Lithuanian) to the CarPlay menu, translates that menu into **26 languages**: iDrive's 25 (among them English, German, French, Spanish and
+Chinese) and Lithuanian. The translations other than English and Lithuanian are ours, not by native speakers: corrections are welcome.
+It also keeps CarPlay out of the way of the parking display and reverse gear. You build a package from the host program's official installer and install it with that installer:
 [src/plugin/README.md](src/plugin/README.md). It is under the host program's licence, **noncommercial only**. Without it, the touch pad uses its
 defaults and everything else works the same.
 
@@ -204,17 +205,9 @@ installed, or better try without it first.
 | Switching phones | without restarting the head unit: iPhone → Android about **20 s**, Android → iPhone about **22 s** (each measured once) |
 | Starting by itself | after restarts of the head unit |
 | iDrive Touch pad | swipes and double tap drive CarPlay and Android Auto; the sensitivity setting works. "Hold 0.6 s" and "off" not tried yet (see [src/touchpad/](src/touchpad/README.md)) |
-| Connecting animation | while CarPlay connects, an animation instead of the text page: the English one with this version. The choice of language and the screen check were tried at home and in an NBT emulator (see [src/langas/](src/langas/README.md)) |
+| Connecting animation | while CarPlay connects, an animation instead of the text page: the English one with this version (see [src/langas/](src/langas/README.md)) |
 | Over the cable | each phone works when it is plugged in in place of the Wi-Fi adapter |
 | Tests without a car | 69 situations of the controller, each run in two shells (138 runs, 668 checks), plus tests of the installer, the touch pad, the connecting animation and the Bluetooth and Wi-Fi programs |
-
-**Not proven:**
-
-- In that car the host program had our [changed plugin](src/plugin/README.md) (a translated menu, the parking display fix, the Touchpad and
-  Language pages). The **unmodified** host program of that version was not tried with this.
-- The Lithuanian animation was not tried in the car with this version (an earlier one was, started by hand).
-- The switching times were measured once each.
-- Other cars, other NBT software versions, other adapters and other people's phones were not tried.
 
 ## As designed
 
