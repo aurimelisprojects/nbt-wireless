@@ -10,7 +10,7 @@ That project does the picture, the sound and the controls; this one only replace
 to its authors.
 
 **The cable keeps working.** In our car each phone works over the cable as before when it is plugged in in place of the Wi-Fi
-adapter.
+adapter, also when this program is switched off.
 
 > [!WARNING]
 > Experimental, and tried in **one car only**. It runs as root on your car's head unit. A fault may restart the head unit,
@@ -28,7 +28,6 @@ Unofficial. Not affiliated with the car's maker, Apple, Google or any other comp
 | **Wireless CarPlay** | The iPhone connects by itself: it gets the Wi-Fi network over the car's Bluetooth, then picture and sound go over 5 GHz Wi-Fi |
 | **Wireless Android Auto** | The same for an Android phone |
 | **Several phones** | Any phone paired with the car may connect, the one used last first. iPhone and Android take turns without restarting the head unit |
-| **The cable** | Keeps working: a phone plugged in in place of the adapter works as before |
 | **iDrive Touch pad** | Optional: swiping up or down turns the knob, a double tap pushes it |
 | **Connecting animation** | Shows the stage while CarPlay connects, on 1280x480 screens |
 | **Installer** | For Windows, macOS and Linux. It checks first, makes a backup, and `uninstall` compares the host program's folder with that backup |
@@ -72,7 +71,7 @@ python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 
 **On Windows write `py` instead of `python3`** in all commands below. On macOS and Linux, a new terminal needs `. .venv/bin/activate` again in that folder. (To build the programs yourself, see [below](#build-it-yourself).)
 
-Connect the ENET cable, switch the ignition on (the battery should be well charged), unplug the iPhone's cable, plug in the adapter. Then:
+Connect the ENET cable, switch the ignition on (the battery should be well charged), unplug the phone's cable, plug in the adapter. Then:
 
 ```sh
 python3 install.py check       # only reads: can it be installed?
@@ -204,7 +203,7 @@ installed, or better try without it first.
 | Wireless Android Auto | one Android phone (a Nothing Phone (1) with Android 15); a call to it was heard while CarPlay was playing |
 | Switching phones | without restarting the head unit: iPhone → Android about **20 s**, Android → iPhone about **22 s** (each measured once) |
 | Starting by itself | after restarts of the head unit |
-| iDrive Touch pad | swipes and double tap drive CarPlay and Android Auto; the sensitivity setting works. "Hold 0.6 s" and "off" not tried yet (see [src/touchpad/](src/touchpad/README.md)) |
+| iDrive Touch pad | swipes, double tap, "hold 0.6 s" and "off" in CarPlay and Android Auto; the sensitivity setting works (see [src/touchpad/](src/touchpad/README.md)) |
 | Connecting animation | while CarPlay connects, an animation instead of the text page: the English one, with every iDrive language of the car (see [src/langas/](src/langas/README.md)) |
 | Over the cable | each phone works when it is plugged in in place of the Wi-Fi adapter |
 | Tests without a car | 69 situations of the controller, each run in two shells (138 runs, 668 checks), plus tests of the installer, the touch pad, the connecting animation and the Bluetooth and Wi-Fi programs |
@@ -217,8 +216,6 @@ These are not faults: it works this way on purpose, or the car does.
 - From switching the head unit on to CarPlay takes longer than the 20–27 s above: first the iPhone has to connect to the car's Bluetooth.
 - If the Android phone vanishes suddenly (out of range, switched off), the old picture may stay for up to 20 s.
 - "Disconnect" inside the Android Auto app: it does not come back by itself.
-- **If this program is switched off or gave up, unplug the Wi-Fi adapter and plug the phone's cable in its place:** CarPlay and Android Auto then
-  work over the cable as before.
 - If the head unit restarts twice within 3 minutes of a start, the program does not start a third time: see [Switch off, uninstall](#switch-off-uninstall).
 
 More in [Limits of the design](docs/HOW-IT-WORKS.md#limits-of-the-design).

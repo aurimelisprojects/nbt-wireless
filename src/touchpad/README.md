@@ -8,8 +8,8 @@ into `nbt-wireless/touchpad/`; when it is switched on (below), `cluster-trace.sh
 program's input FIFO that the host program's own knob reader (`nbt_knob`) writes, so CarPlay and Android Auto cannot tell the
 two apart. No program of the host program is changed.
 
-Tried in one car (F31): swipes and double tap drive CarPlay and Android Auto (Android Auto since 2026-12-20), and the sensitivity menu works.
-Not tried in a car yet: "hold" and "off".
+Tried in one car (F31): swipes, double tap, "hold" and "off" in CarPlay and Android Auto (Android Auto since 2026-12-20), and the
+sensitivity menu works.
 
 ## Settings
 
