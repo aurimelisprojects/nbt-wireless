@@ -10,9 +10,7 @@ That project does the picture, the sound and the controls; this one only replace
 to its authors.
 
 **The cable keeps working.** In our car each phone works over the cable as before when it is plugged in in place of the Wi-Fi
-adapter. With a second USB connection to the NBT beside the adapter (a second port or a USB hub), plugging a cable in during a
-running wireless session should make the wireless connection give way within a few seconds, and unplugging it should take the
-phone back to wireless; that was tried at home only, not in a car.
+adapter.
 
 > [!WARNING]
 > Experimental, and tried in **one car only**. It runs as root on your car's head unit. A fault may restart the head unit,
@@ -47,8 +45,7 @@ How far each of these is proven, and in what: [What is proven](#what-is-proven).
    ([commit `be19f03`](https://github.com/valinet/nbt-aacp/commit/be19f03d58da62f6528e1e372c041db5efacb4dc)). Other versions may work; the installer tells you that yours is not that version.
 3. **SSH root access** to the NBT and an **ENET cable**. Both are explained in the host program's README.
 4. **The USB Wi-Fi adapter TP-Link Archer T2U Nano (AC600).** It goes into the NBT's USB port, where the phone's cable was. `install.py check`
-   tells you whether the NBT sees it (its USB ID is `2357:011e`; another adapter is not recognised). A phone on the cable while the adapter
-   stays plugged in needs a second USB connection to the NBT (a second port or a USB hub); that was tried at home only, not in a car.
+   tells you whether the NBT sees it (its USB ID is `2357:011e`; another adapter is not recognised).
 5. A computer with **Windows, macOS or Linux** and [Python](https://www.python.org/downloads/) 3.9 or newer. The installation into a real car was
    only done from macOS so far; on Windows 11 and Linux the installer was tested over SSH against a make-believe NBT.
 6. Your phone paired with the car over Bluetooth. An iPhone, an Android phone, or both.
@@ -214,7 +211,7 @@ installed, or better try without it first.
 
 - In that car the host program had our [changed plugin](src/plugin/README.md) (a translated menu, the parking display fix, the Touchpad and
   Language pages). The **unmodified** host program of that version was not tried with this.
-- Plugging a cable in during a running wireless session (it needs a second USB connection to the NBT beside the adapter) was tried at home only.
+- A phone on the cable beside the adapter (through a USB hub) during a wireless session was not tried with real hardware.
 - The Lithuanian animation was not tried in the car with this version (an earlier one was, started by hand).
 - The switching times were measured once each.
 - Other cars, other NBT software versions, other adapters and other people's phones were not tried.
@@ -228,7 +225,7 @@ These are not faults: it works this way on purpose, or the car does.
 - If the Android phone vanishes suddenly (out of range, switched off), the old picture may stay for up to 20 s.
 - "Disconnect" inside the Android Auto app: it does not come back by itself.
 - **If this program is switched off or gave up, unplug the Wi-Fi adapter.** With the adapter plugged in and our program not running, CarPlay over the
-  cable does not work either (a phone on the cable beside the adapter needs a second USB connection to the NBT; tried at home only).
+  cable does not work either.
 - If the head unit restarts twice within 3 minutes of a start, the program does not start a third time: see [Switch off, uninstall](#switch-off-uninstall).
 
 More in [Limits of the design](docs/HOW-IT-WORKS.md#limits-of-the-design).

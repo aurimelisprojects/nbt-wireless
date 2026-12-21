@@ -7,7 +7,7 @@ First public release. Wireless CarPlay and wireless Android Auto for the origina
 
 - Uses the car's own Bluetooth and a USB Wi-Fi adapter (TP-Link Archer T2U Nano, RTL8821AU, 2357:011e) on 5 GHz; no bridge board or dongle.
 - Any phone connected to the car over Bluetooth may connect, the one used last first; switching between iPhone and Android without
-  restarting the head unit. A phone plugged in by cable takes over (with a second USB connection to the NBT beside the adapter; tried at home only).
+  restarting the head unit. Each phone still works over the cable when it is plugged in in place of the adapter.
 - Installer for Windows, macOS and Linux: check, install (after a backup), start, stop, enable, disable, status, logs, uninstall (compared
   with the backup).
 - A connecting animation for CarPlay on 1280x480 screens (English, or Lithuanian), installed with the rest; a file switches it off.
