@@ -41,7 +41,8 @@ How far each of these is proven, and in what: [What is proven](#what-is-proven).
 
 1. The **original NBT** (`HU_NBT`, iDrive 4). Not CIC, not NBT Evo, not EntryNav. How to tell them apart is in the
    [host program's README](https://github.com/valinet/nbt-aacp#install).
-2. **The host program installed and working over the cable**, nbt-aacp 2026.12.14.48
+2. **The host program installed and working over the cable**:
+   [nbt-aacp 2026.12.14.48](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d), its installer is on that release page
    ([commit `be19f03`](https://github.com/valinet/nbt-aacp/commit/be19f03d58da62f6528e1e372c041db5efacb4dc)). Other versions may work; the installer tells you that yours is not that version.
 3. **SSH root access** to the NBT and an **ENET cable**. Both are explained in the host program's README.
 4. **The USB Wi-Fi adapter TP-Link Archer T2U Nano (AC600).** It goes into the NBT's USB port, where the phone's cable was. `install.py check`
