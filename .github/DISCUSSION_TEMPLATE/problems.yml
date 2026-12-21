@@ -1,0 +1,110 @@
+title: "<what goes wrong, in a few words>"
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **One problem per post.** Look through the [problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/categories/problems) first: if yours is there, add your details to it.
+        - Does it also happen **over the cable**, with nbt-wireless switched off? Then it belongs to the [host program](https://github.com/valinet/nbt-aacp).
+        - To tell how the whole add-on works in your car, write a [car report](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports).
+        - **This page is public:** no Bluetooth addresses, phone names, telephone numbers, VIN or passwords.
+
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part
+      options:
+        - Phone does not connect (Bluetooth or Wi-Fi)
+        - Wireless CarPlay
+        - Wireless Android Auto
+        - Switching between phones
+        - Sound, calls or microphone
+        - iDrive Touch pad
+        - Connecting animation
+        - Start after the car starts (enable)
+        - Installer (install.py)
+        - NBT restarts, freezes or goes black
+        - Something else
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you saw, and at what time of day.
+      placeholder: |
+        08:12 started the car, the iPhone was in my pocket.
+        CarPlay did not come; the phone stayed on Bluetooth only.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: how_often
+    attributes:
+      label: How often
+      options:
+        - Each time
+        - Now and then
+        - Only once
+    validations:
+      required: true
+
+  - type: dropdown
+    id: cable
+    attributes:
+      label: Over the cable, with nbt-wireless switched off
+      options:
+        - It works there
+        - The same problem there too
+        - Not tried
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: nbt-wireless and host program versions
+      description: '`python3 install.py status` (the line "Installed: …") and `python3 install.py check` (the line "host program")'
+      placeholder: "v2026.12.20.3, nbt-aacp 2026.12.14.48-be19f03d"
+    validations:
+      required: true
+
+  - type: input
+    id: car
+    attributes:
+      label: Car and NBT software version
+      placeholder: "F31, NBT_X00000X"
+    validations:
+      required: true
+
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and its system version
+      placeholder: "iPhone 14, iOS 18.2"
+    validations:
+      required: true
+
+  - type: input
+    id: adapter
+    attributes:
+      label: Wi-Fi adapter USB ID
+      placeholder: "2357:011e"
+
+  - type: textarea
+    id: log
+    attributes:
+      label: Log lines around that time
+      description: From `python3 install.py logs`. Replace addresses and names first. Photos of the screen help too.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you post
+      options:
+        - label: I looked through the existing problems and did not find this one
+          required: true
+        - label: I have removed Bluetooth addresses, phone names, telephone numbers, the VIN and passwords
+          required: true

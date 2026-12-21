@@ -182,7 +182,7 @@ python3 install.py status
 python3 install.py logs        # copies the logs to logs/<date>/ on your computer
 ```
 
-Please [open an issue](https://github.com/aurimelisprojects/nbt-wireless/issues/new/choose) and say: the car and its NBT software version, the nbt-wireless version (`status`,
+Please write it under [Problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems) in Discussions. The form asks for the car and its NBT software version, the nbt-wireless version (`status`,
 the line "Installed: …"), the host program's version (`check`), the phone and its system version, what you did, what you saw and at what time.
 To switch it off or remove it: [If something goes wrong](#if-something-goes-wrong).
 
@@ -192,6 +192,8 @@ password, the VIN, or files from `backups/`.
 
 Problems that also happen **over the cable** belong to the [host program](https://github.com/valinet/nbt-aacp), but say there that this add-on is
 installed, or better try without it first.
+
+**It works in your car, or only partly?** A [car report](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports) helps others with the same car and NBT.
 
 ## What is proven
 
