@@ -211,7 +211,6 @@ installed, or better try without it first.
 
 - In that car the host program had our [changed plugin](src/plugin/README.md) (a translated menu, the parking display fix, the Touchpad and
   Language pages). The **unmodified** host program of that version was not tried with this.
-- A phone on the cable beside the adapter (through a USB hub) during a wireless session was not tried with real hardware.
 - The Lithuanian animation was not tried in the car with this version (an earlier one was, started by hand).
 - The switching times were measured once each.
 - Other cars, other NBT software versions, other adapters and other people's phones were not tried.
@@ -224,8 +223,8 @@ These are not faults: it works this way on purpose, or the car does.
 - From switching the head unit on to CarPlay takes longer than the 20–27 s above: first the iPhone has to connect to the car's Bluetooth.
 - If the Android phone vanishes suddenly (out of range, switched off), the old picture may stay for up to 20 s.
 - "Disconnect" inside the Android Auto app: it does not come back by itself.
-- **If this program is switched off or gave up, unplug the Wi-Fi adapter.** With the adapter plugged in and our program not running, CarPlay over the
-  cable does not work either.
+- **If this program is switched off or gave up, unplug the Wi-Fi adapter and plug the phone's cable in its place:** CarPlay and Android Auto then
+  work over the cable as before.
 - If the head unit restarts twice within 3 minutes of a start, the program does not start a third time: see [Switch off, uninstall](#switch-off-uninstall).
 
 More in [Limits of the design](docs/HOW-IT-WORKS.md#limits-of-the-design).
