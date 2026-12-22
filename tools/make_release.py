@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); sys.path.ins
 import install
 sys.path.insert(0, os.path.join(ROOT, "tools")); import get_deps
 # the texts, with the documents that they link to
-TEXTS = ["README.md", "CHANGELOG.md", "LICENSE", "NOTICE.md", "CONTRIBUTING.md", "SECURITY.md", "requirements.txt", "docs/HOW-IT-WORKS.md", "docs/carplay.jpg", "docs/about.jpg", "src/touchpad/README.md"]
+TEXTS = ["README.md", "CHANGELOG.md", "LICENSE", "NOTICE.md", "CONTRIBUTING.md", "SECURITY.md", "requirements.txt", "docs/HOW-IT-WORKS.md", "docs/DETAILS.md", "docs/TROUBLESHOOTING.md", "docs/carplay.jpg", "docs/about.jpg", "src/touchpad/README.md"]
 PROGRAMS = ["install.py", "nbt_ssh.py"]
 # the changed iDrive plugin (PolyForm Noncommercial 1.0.0) and what makes a package of nbt-aacp's installer with it: src/plugin/README.md
 PLUGIN = ["src/plugin/README.md", "src/plugin/LICENSE", "src/plugin/make_package.py", "src/plugin/aa_entry_plugin.patch"]

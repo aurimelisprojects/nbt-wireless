@@ -15,6 +15,6 @@ First public release. Wireless CarPlay and wireless Android Auto for the origina
 - Release zip with prebuilt programs; build from source with `tools/get_deps.py` and `./build.sh`.
 - `install` shows the risks and asks you to type `yes` before it writes anything; `--yes` for scripts. Without a terminal and without `--yes` it refuses.
 - Tried in one car only (an F31): the programs of this version are the ones installed there, under the earlier version number
-  v2026.12.20.2 (only the version file differs). See "What is proven" in the README.
+  v2026.12.20.2 (only the version file differs). See "What is proven" in docs/DETAILS.md.
 - Licence: PolyForm Noncommercial 1.0.0; the Wi-Fi programs and the USB stand-in for CarPlay are GPLv3; `src/plugin/` is a changed part of
   the host program, under the same PolyForm Noncommercial 1.0.0. Details in [NOTICE.md](NOTICE.md).

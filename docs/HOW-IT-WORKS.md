@@ -27,7 +27,7 @@ Android ──Bluetooth──▶ NBT's Bluetooth service ──/dev/IAP1──�
 | `tests/` | Tests that need no car: the controller, the installer, the programs, the touch pad and the animation ([CONTRIBUTING.md](../CONTRIBUTING.md)) |
 | `tools/` | `get_deps.py` (compiler and sources from elsewhere), `make_release.py` (the zip), `check_host.py` (does the host program still have what we use), `check_private.py` (no private data in the repository) |
 | `licenses/` | The licence texts of the GPLv3 parts, rtw88 and lwIP ([NOTICE.md](../NOTICE.md)) |
-| `docs/` | This file |
+| `docs/` | This file, [DETAILS.md](DETAILS.md), [TROUBLESHOOTING.md](TROUBLESHOOTING.md) and the pictures |
 
 The top folder has `install.py` and `nbt_ssh.py` (the installer, run on your computer), `build.sh` and the documents.
 
@@ -49,7 +49,7 @@ with rejections of nobody (address 0) until our answer to the phone is through. 
 
 When `aabt` gives `IAP` back, it first waits until the NBT reports the phone's channel closed: deregistering earlier was accepted, but afterwards the service
 could not be registered again until the head unit restarted. That is not the whole story yet: stopping `aabt` in the middle of a session can still
-leave the NBT in that state (see "Known problems" in the README).
+leave the NBT in that state (see [Known problems](TROUBLESHOOTING.md#known-problems)).
 
 ## Switching phones
 

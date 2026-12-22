@@ -1,6 +1,6 @@
 # Contributing
 
-Reports from other cars and phones help most, also when everything works. Please read "Something does not work" in the [README](README.md) first: **no logs with
+Reports from other cars and phones help most, also when everything works. Please read [Troubleshooting](docs/TROUBLESHOOTING.md) first: **no logs with
 Bluetooth addresses, names, telephone numbers, VINs or passwords**, in issues as in commits.
 
 ## Building and testing

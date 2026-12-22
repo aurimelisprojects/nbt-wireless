@@ -13,9 +13,9 @@ body:
     attributes:
       value: |
         ### Try this first
-        Run `python3 install.py status` (on Windows `py install.py status`): its last line "waiting: …" gives the reason. **[This table](https://github.com/aurimelisprojects/nbt-wireless#something-does-not-work) says what to do about each.** The most frequent ones:
+        Run `python3 install.py status` (on Windows `py install.py status`): its last line "waiting: …" gives the reason. **[This table](https://github.com/aurimelisprojects/nbt-wireless/blob/main/docs/TROUBLESHOOTING.md) says what to do about each.** The most frequent ones:
         - **It worked, and after a restart of the car nothing comes:** the automatic start is off after every `install`. Run `python3 install.py enable`.
-        - **The phone is on Bluetooth, but CarPlay or Android Auto never starts:** the coding `BTAS_IAP` may be off. How to see it and set it: [What you need](https://github.com/aurimelisprojects/nbt-wireless#what-you-need), the last point.
+        - **The phone is on Bluetooth, but CarPlay or Android Auto never starts:** the coding `BTAS_IAP` may be off. How to see it and set it: [The coding BTAS_IAP](https://github.com/aurimelisprojects/nbt-wireless/blob/main/docs/DETAILS.md#the-coding-btas_iap).
         - **Android Auto does not come back after `stop` or `install`:** restart the NBT.
 
         Still not solved? Then please fill in the form.
@@ -149,7 +149,7 @@ body:
     attributes:
       label: What I have tried
       options:
-        - label: Looked up my case in the table "Something does not work"
+        - label: Looked up my case in the table under "Try this first"
           required: true
         - label: Restarted the NBT
         - label: Pulled the adapter out and plugged it in again
