@@ -1,3 +1,5 @@
+[← Back to the README](../README.md)
+
 # Details
 
 What most people do not need for the installation. The short way is in the [README](../README.md). The *host program* is [nbt-aacp](https://github.com/valinet/nbt-aacp).
@@ -92,3 +94,5 @@ python3 tools/get_deps.py      # compiler, lwIP, the adapter's firmware and the 
 ./build.sh                     # builds the programs and the plugin into build/
 python3 tools/make_release.py  # if you want the zip: dist/
 ```
+
+[← Back to the README](../README.md)

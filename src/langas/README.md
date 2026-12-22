@@ -1,3 +1,5 @@
+[← Back to the README](../../README.md)
+
 # langas: the connecting animation
 
 While an iPhone connects to CarPlay, wirelessly or over the cable, the host program shows a page of text. `langas` ("window") shows

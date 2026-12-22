@@ -1,3 +1,5 @@
+[← Back to the README](../README.md)
+
 # How it works
 
 Both wireless CarPlay and wireless Android Auto begin over Bluetooth, where the phone gets a Wi-Fi network's name and password. The

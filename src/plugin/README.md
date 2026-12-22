@@ -1,3 +1,5 @@
+[← Back to the README](../../README.md)
+
 # plugin: the changed iDrive plugin (optional)
 
 The host program's iDrive plugin (`libNbtAndroidAutoMain.so`, from nbt-aacp's `src/idrive/aa_entry_plugin.cpp`) with our changes,

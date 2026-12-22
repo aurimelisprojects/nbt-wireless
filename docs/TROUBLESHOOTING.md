@@ -1,3 +1,5 @@
+[← Back to the README](../README.md)
+
 # Troubleshooting
 
 The *host program* below is [nbt-aacp](https://github.com/valinet/nbt-aacp).
@@ -69,3 +71,5 @@ Seen, and not solved.
 - **Once the head unit restarted by itself during wireless Android Auto** (with an earlier version): the NBT's own video decoder crashed
   after only a few pictures had come through. After the restart Android Auto connected again by itself. Seen once; the cause is not known
   for sure.
+
+[← Back to the README](../README.md)
