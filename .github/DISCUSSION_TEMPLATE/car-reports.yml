@@ -5,7 +5,7 @@ body:
     attributes:
       value: |
         **How did nbt-wireless do in your car?** One post per car is enough; add a comment to it when you try a new version.
-        A report of what does not work is as useful as one of what does.
+        A report of what does not work is as useful as one of what does. But first see whether [this table](https://github.com/aurimelisprojects/nbt-wireless#something-does-not-work) solves it.
         **This page is public:** no Bluetooth addresses, phone names, telephone numbers, VIN or passwords.
 
   - type: markdown
@@ -50,6 +50,7 @@ body:
       options:
         - It was already aktiv
         - I coded it to aktiv
+        - It is not aktiv
         - I did not check
     validations:
       required: true

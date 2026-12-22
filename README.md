@@ -1,8 +1,8 @@
 # nbt-wireless
 
-[![Downloads](https://img.shields.io/github/downloads/aurimelisprojects/nbt-wireless/total?label=downloads)](https://github.com/aurimelisprojects/nbt-wireless/releases)
+[![Downloads](https://img.shields.io/github/downloads/aurimelisprojects/nbt-wireless/total?label=downloads)](https://github.com/aurimelisprojects/nbt-wireless/releases/latest)
 [![It works in my car](https://img.shields.io/badge/It_works_in_my_car-tell_us-2ea44f)](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports)
-[![It does not work](https://img.shields.io/badge/It_does_not_work-get_help-d73a49)](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems)
+[![It does not work](https://img.shields.io/badge/It_does_not_work-get_help-d73a49)](#something-does-not-work)
 
 **Wireless CarPlay and Android Auto on the original NBT (iDrive 4), running on the head unit itself.** It uses the car's
 own Bluetooth and a small 5 GHz USB Wi-Fi adapter. No bridge board, no dongle with its own system.
@@ -42,11 +42,21 @@ How far each of these is proven, and in what: [What is proven](#what-is-proven).
 
 ## What you need
 
+**Two programs, from two projects, in this order.** nbt-wireless is a wireless add-on: like a patch, it goes on top of nbt-aacp, and alone it does nothing.
+It does not change nbt-aacp's programs, and `uninstall` takes it off again.
+
+| | Download | What it does |
+|---|---|---|
+| **Step 1: the main program** | **nbt-aacp** by valinet: [version 2026.12.14.48](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d). Windows: the `….exe`; macOS, Linux: the `…-python.zip`. Install it as [its README](https://github.com/valinet/nbt-aacp#install) says | CarPlay and Android Auto **over the cable** |
+| **Check** | Connect your phone with the cable. Go on only when CarPlay or Android Auto works | |
+| **Step 2: the wireless patch** | **nbt-wireless**, this project: the `nbt-wireless-v….zip` from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest). Then [Install](#install) | The same **without the cable** |
+
+In detail:
+
 1. The **original NBT** (`HU_NBT`, iDrive 4). Not CIC, not NBT Evo, not EntryNav. How to tell them apart is in the
    [host program's README](https://github.com/valinet/nbt-aacp#install).
-2. **The host program installed and working over the cable**:
-   [nbt-aacp 2026.12.14.48](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d), its installer is on that release page
-   ([commit `be19f03`](https://github.com/valinet/nbt-aacp/commit/be19f03d58da62f6528e1e372c041db5efacb4dc)). Other versions may work; the installer tells you that yours is not that version.
+2. **The host program (nbt-aacp, step 1) installed and working over the cable.** nbt-wireless was made with [2026.12.14.48](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d)
+   ([commit `be19f03`](https://github.com/valinet/nbt-aacp/commit/be19f03d58da62f6528e1e372c041db5efacb4dc)). Other versions may work; our installer tells you when yours is not that version.
 3. **SSH root access** to the NBT and an **ENET cable**. Both are explained in the host program's README.
 4. **The USB Wi-Fi adapter TP-Link Archer T2U Nano (AC600).** It goes into the NBT's USB port, where the phone's cable was. `install.py check`
    tells you whether the NBT sees it (its USB ID is `2357:011e`).
@@ -65,7 +75,9 @@ How far each of these is proven, and in what: [What is proven](#what-is-proven).
 
 ## Install
 
-Download `nbt-wireless-v….zip` from [Releases](https://github.com/aurimelisprojects/nbt-wireless/releases) (not "Source code") and unpack it. The programs for the car are already built. Open a
+**First the host program:** CarPlay or Android Auto must already work over the cable ([What you need](#what-you-need), step 1).
+
+Then download `nbt-wireless-v….zip` from [Releases](https://github.com/aurimelisprojects/nbt-wireless/releases/latest) (not "Source code") and unpack it. The programs for the car are already built. Open a
 terminal in the unpacked folder (Windows: right-click in the folder, "Open in Terminal") and install the one library that is needed:
 
 ```sh
@@ -184,14 +196,33 @@ again. So when you test restarts, wait at least 3 minutes between them.
 
 ## Something does not work
 
+Most of it can be solved in a few minutes. Connect the ENET cable, switch the ignition on and run (on Windows `py` instead of `python3`):
+
 ```sh
-python3 install.py status
-python3 install.py logs        # copies the logs to logs/<date>/ on your computer
+python3 install.py status      # what it is doing now: the last line "waiting: …" gives the reason
+python3 install.py check       # "good" = as it should be, "note" = not so, "BAD" = it cannot be installed like this
 ```
 
-Please write it under [Problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems) in Discussions. The form asks for the car and its NBT software version, the nbt-wireless version (`status`,
-the line "Installed: …"), the host program's version (`check`), the phone and its system version, what you did, what you saw and at what time.
-To switch it off or remove it: [If something goes wrong](#if-something-goes-wrong).
+| What you see | What to do |
+|---|---|
+| **It worked, and after a restart of the car nothing comes**; `status`: "not running", "Automatic start: off" | The automatic start is off after every `install`. `start` starts it now, `enable` lets it start by itself from now on |
+| `status`: "no more automatic starts" | The NBT restarted twice within 3 minutes of a start or a session. `enable` switches it on again; then wait at least 3 minutes between restarts |
+| `status`: "waiting: no Wi-Fi adapter" | Pull the adapter out and plug it in again. Only the TP-Link Archer T2U Nano with the USB ID `2357:011e` is supported |
+| `status`: "waiting: an iPhone is on the cable" | Unplug the phone's cable |
+| `status`: "waiting: no phone with CarPlay or Android Auto on Bluetooth" | Connect the phone to the car in iDrive's Bluetooth menu. If it is connected and this stays, see the next line |
+| **The phone is on the car's Bluetooth, but CarPlay or Android Auto never starts** | The coding `BTAS_IAP` may be off. A sign of it: no cover art in iDrive when music plays from an iPhone over Bluetooth. How to set it: last point of [What you need](#what-you-need) |
+| `status`: "this phone is not ready (connect it with the cable once)" | Plug the phone's cable in in place of the adapter, wait until CarPlay or Android Auto shows, then put the adapter back |
+| `status`: "5 failures in a row" | Pull the adapter out and plug it in again, or switch the ignition off and on: then it tries again |
+| `status`: "waiting: Bluetooth does not answer", or **Android Auto does not come back** after `stop`, `install`, `uninstall` or `disable` | Restart the NBT |
+| `check`: "the host program has not saved the car's Bluetooth address yet" | Switch "Maintain Bluetooth" off in the host program's settings in iDrive, restart the NBT, wait a minute |
+| "the NBT refused the password" | Type the password by hand, do not paste it |
+| "no connection to the NBT" | Ignition on, ENET cable in at both ends. Another address or port: `--host`, `--port` ([Install](#install)) |
+| **No connecting animation, or the iDrive Touch pad does nothing** | The animation is only for 1280x480 screens and CarPlay; the touch pad is off unless you installed with `--touchpad` |
+
+Look also at [As designed](#as-designed) and [Known problems](#known-problems). To switch it off or remove it: [If something goes wrong](#if-something-goes-wrong).
+
+**Still not solved?** Write it under [Problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems) in Discussions. The form asks for what `status` and `check` print, and for the log lines around
+that time: `python3 install.py logs` copies the logs to `logs/<date>/` on your computer.
 
 **Your logs contain private data: Bluetooth addresses, names of phones, maybe names from calls.** Do not attach the folder as it is. Copy only the lines around the
 fault and replace addresses (`00:11:22:33:44:55`), names and telephone numbers. The Wi-Fi password is already removed by `logs`. Never publish the NBT's

@@ -9,6 +9,17 @@ body:
         - To tell how the whole add-on works in your car, write a [car report](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports).
         - **This page is public:** no Bluetooth addresses, phone names, telephone numbers, VIN or passwords.
 
+  - type: markdown
+    attributes:
+      value: |
+        ### Try this first
+        Run `python3 install.py status` (on Windows `py install.py status`): its last line "waiting: …" gives the reason. **[This table](https://github.com/aurimelisprojects/nbt-wireless#something-does-not-work) says what to do about each.** The most frequent ones:
+        - **It worked, and after a restart of the car nothing comes:** the automatic start is off after every `install`. Run `python3 install.py enable`.
+        - **The phone is on Bluetooth, but CarPlay or Android Auto never starts:** the coding `BTAS_IAP` may be off. How to see it and set it: [What you need](https://github.com/aurimelisprojects/nbt-wireless#what-you-need), the last point.
+        - **Android Auto does not come back after `stop` or `install`:** restart the NBT.
+
+        Still not solved? Then please fill in the form.
+
   - type: dropdown
     id: part
     attributes:
@@ -40,6 +51,18 @@ body:
       required: true
 
   - type: dropdown
+    id: before
+    attributes:
+      label: Did it ever work in this car?
+      options:
+        - It has never worked
+        - It worked once or a few times, then no more
+        - It works, but not always or not well
+        - It worked until I changed something (say what, above)
+    validations:
+      required: true
+
+  - type: dropdown
     id: how_often
     attributes:
       label: How often
@@ -61,12 +84,21 @@ body:
     validations:
       required: true
 
-  - type: input
-    id: versions
+  - type: textarea
+    id: status
     attributes:
-      label: nbt-wireless and host program versions
-      description: '`python3 install.py status` (the line "Installed: …") and `python3 install.py check` (the line "host program")'
-      placeholder: "v2026.12.20.3, nbt-aacp 2026.12.14.48-be19f03d"
+      label: What "status" prints
+      description: All of `python3 install.py status`, while the problem is there if you can. If it fails, the error. It shows our version, the automatic start and the last steps.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: check
+    attributes:
+      label: What "check" prints
+      description: All of `python3 install.py check`. It shows the host program's version, the adapter and the Bluetooth address (shortened).
+      render: text
     validations:
       required: true
 
@@ -75,6 +107,19 @@ body:
     attributes:
       label: Car and NBT software version
       placeholder: "F31, NBT_X00000X"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: btas_iap
+    attributes:
+      label: Coding BTAS_IAP (iAP over Bluetooth)
+      description: Wireless CarPlay and wireless Android Auto both start over this channel. How to see it and set it is under "Try this first" above.
+      options:
+        - It was already aktiv
+        - I coded it to aktiv
+        - It is not aktiv
+        - I did not check
     validations:
       required: true
 
@@ -89,8 +134,8 @@ body:
   - type: input
     id: adapter
     attributes:
-      label: Wi-Fi adapter USB ID
-      placeholder: "2357:011e"
+      label: Wi-Fi adapter, if it is not the TP-Link Archer T2U Nano
+      description: Only the T2U Nano (USB ID 2357:011e) is supported.
 
   - type: textarea
     id: log
@@ -98,6 +143,18 @@ body:
       label: Log lines around that time
       description: From `python3 install.py logs`. Replace addresses and names first. Photos of the screen help too.
       render: text
+
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: What I have tried
+      options:
+        - label: Looked up my case in the table "Something does not work"
+          required: true
+        - label: Restarted the NBT
+        - label: Pulled the adapter out and plugged it in again
+        - label: Removed the phone from the car and the car from the phone, and paired them again
+        - label: Tried another phone
 
   - type: checkboxes
     id: checks
