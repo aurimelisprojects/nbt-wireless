@@ -149,6 +149,13 @@ While the CarPlay / Android Auto screen is open (hold <kbd>BACK</kbd>), press <k
 | The original one (most people) | `2026.12.14.48-`**`W12203`**`-be19f03d (in use)` |
 | With our [changed iDrive plugin](src/plugin/README.md) | `2026.12.14.48-be19f03d`**`+nbtw.12.20.3`** `(in use)`, and the address of this project |
 
+It looks like this, or similar:
+
+<img width="700" alt="Example of the About page in iDrive: +nbtw, marked in red, in the line of the slot in use" src="docs/about.jpg" />
+
+The photo is from our car, with the changed plugin: look for **`nbtw`** (marked in red). **Your numbers will be different**, also in the other slot. With the original nbt-aacp look for
+**`W12203`** instead; the line with this project's address is not there. You do not need the button "Reboot and use slot …": it restarts the NBT with the other version.
+
 No mark in the slot in use? Look again after the next restart of the NBT. If it is still missing, nbt-wireless is not installed there: run `install` again.
 The mark says that it is **installed**; whether it runs is what `status` tells.
 
