@@ -70,9 +70,15 @@ def main():
                 put("nbt-aacp/src/idrive/" + name, get(UPSTREAM + "src/idrive/" + name, sha))
         if not have("nbt-aacp/LICENSE"):
             put("nbt-aacp/LICENSE", get(UPSTREAM + "LICENSE", PLUGIN_LICENSE))
-        if not have("rtw8821a_fw.bin"):       # the adapter's firmware, with its licence beside it
+        if not have("rtw8821a_fw.bin"):       # the adapters' firmware (one file for each chip), with its licence beside it
             put("LICENCE.rtlwifi_firmware.txt", get(LINUX_FIRMWARE + "LICENSES/LICENCE.rtlwifi_firmware.txt", "a61351665b4f264f6c631364f85b907d8f8f41f8b369533ef4021765f9f3b62e"))
             put("rtw8821a_fw.bin", get(LINUX_FIRMWARE + "rtw88/rtw8821a_fw.bin", "4693ece655044d96f81bd3f3e8db14dc352b493219c4fd0a75788a6fbd9eac3c"))
+        if not have("rtw8812a_fw.bin"):
+            put("rtw8812a_fw.bin", get(LINUX_FIRMWARE + "rtw88/rtw8812a_fw.bin", "abdcca4e8bf76ebfba23d433de310ffefebd0ff9d01990639d4cd9602b32b71a"))
+        if not have("rtw8822b_fw.bin"):
+            put("rtw8822b_fw.bin", get(LINUX_FIRMWARE + "rtw88/rtw8822b_fw.bin", "a72da690597bfa99d8eb6fc2ab090d18d8ad92ac2befd35db1c9e3662d8d8418"))
+        if not have("rtw8723d_fw.bin"):
+            put("rtw8723d_fw.bin", get(LINUX_FIRMWARE + "rtw88/rtw8723d_fw.bin", "9c64e079815a333a3f7b731be7cc0be65206ebc883891659dc8ff5ed36a5e2f5"))
         if not have("zig"):                   # the compiler, MIT
             key = (platform.system(), platform.machine())
             if key not in ZIG: sys.exit("no Zig build listed for %s %s: macOS and Linux only, arm64 or x86_64" % key)

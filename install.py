@@ -9,7 +9,9 @@
   ...                disable     no automatic start any more, and stops it now
   ...                status      what is installed, does it run, the last lines of its log
   ...                logs        copies the logs to logs/<date>/ on this computer. Private: look into them before you show them to anybody
+  ...                report      one text file about how the Wi-Fi went, to attach to a report: addresses, the password and names replaced
   ...                uninstall   removes everything of ours and compares the rest with the backup
+  start --adapter-debug: the Wi-Fi program also writes the driver's debug messages, until the NBT restarts (for an adapter that does not start)
 
 It writes only $P/nbt-wireless*, $P/langas* (the connecting animation), $P/cluster-trace.sh, $P/trace-cluster and our version, short, into the version text $P/slot-?/version of the slot in use,
 so that iDrive's "About" shows it: a mark after the host program's version (v2026.12.20.3: "-W12203"), or with our changed plugin's package "+nbt-wireless" becomes our version ("+nbtw.12.20.3") (P = /var/opt/hmi/data/rw/NbtAndroidAutoRT, the folder of the host program, valinet/nbt-aacp).
@@ -29,9 +31,13 @@ SKIP = re.compile(r"^(logs|logs\.prev|freeze-.*|nbt-wireless|nbt-wireless\.new|n
 OURS = {"trace-cluster", "cluster-trace.sh", "cluster-trace.sh.n"}
 HOST = "48"                                           # the version of the host program that this was tested with
 SSID = "nbt-wireless-"                               # and 4 random characters: a phone used in two cars must not mix them up
+# USB IDs of the Wi-Fi adapters, vendor:product: the tables of the drivers (src/wifi/rtw88/rtw*u.c), one after another. tools/adapter_ids.py
+# reads this line and compares it with those tables; a new line: python3 tools/adapter_ids.py --list | tr '\n' ' '
+ADAPTERS = "0bda:0811 0bda:0820 0bda:0821 0bda:8822 0bda:0823 0bda:a811 0411:0242 0411:029b 04bb:0953 056e:4007 056e:400e 056e:400f 0846:9052 0e66:0023 2001:3314 2001:3318 2019:ab32 20f4:804b 2357:011e 2357:011f 2357:0120 3823:6249 7392:a811 7392:a812 7392:a813 7392:b611 0bda:8812 0bda:881a 0bda:881b 0bda:881c 0409:0408 0411:025d 04bb:0952 050d:1106 050d:1109 0586:3426 0789:016e 07b8:8812 0846:9051 0b05:17d2 0df6:0074 0e66:0022 1058:0632 13b1:003f 148f:9097 1740:0100 2001:330e 2001:3313 2001:3315 2001:3316 2019:ab30 20f4:805b 2357:0101 2357:0103 2357:010d 2357:010e 2357:010f 2357:0122 2604:0012 7392:a822 0bda:b812 0bda:b82c 0bda:2102 7392:b822 7392:c822 7392:d822 7392:e822 7392:f822 0bda:b81a 0b05:1841 0b05:184c 0b05:19aa 0b05:1870 0b05:1874 2001:331e 2001:331c 2001:331f 13b1:0043 13b1:0045 2357:012d 2357:0138 2357:0115 2357:012e 2357:0116 2357:0117 0846:9055 0e66:0025 04ca:8602 20f4:808a 20f4:805a 056e:4011 2c4e:0107 2c4e:010a 2001:3322 0bda:d723 7392:d611".split()
 # file here -> name in the NBT, mode
 FILES = [("src/controller/wireless.sh", "wireless.sh", "700"), ("src/controller/bmw_iap.sh", "bmw_iap.sh", "700"), ("build/btlink", "btlink", "700"),
-         ("build/nbtwifi", "nbtwifi", "700"), ("build/rtw8821a_fw.bin", "rtw8821a_fw.bin", "600"),
+         ("build/nbtwifi", "nbtwifi", "700"), ("build/rtw8821a_fw.bin", "rtw8821a_fw.bin", "600"), ("build/rtw8812a_fw.bin", "rtw8812a_fw.bin", "600"),
+         ("build/rtw8822b_fw.bin", "rtw8822b_fw.bin", "600"), ("build/rtw8723d_fw.bin", "rtw8723d_fw.bin", "600"),      # one firmware for each chip
          ("build/LICENCE.rtlwifi_firmware.txt", "LICENCE.rtlwifi_firmware.txt", "644"),
          ("build/shim/libusbdi.so.2", "shim/libusbdi.so.2", "755"), ("src/controller/VERSION", "version", "644"),
          ("build/nbtwifi-aa", "nbtwifi-aa", "700"), ("build/aashim/libusbdi.so.2", "aashim/libusbdi.so.2", "755"),      # Android Auto
@@ -49,6 +55,7 @@ TPID, TLOG = "/fs/ram3/nbt-touchpad.pid", "/fs/ram3/nbt-touchpad.log"
 TSTOP = "if [ -f %s ]; then read p < %s; case \"$(pidin -p $p ar 2>/dev/null)\" in *touchpad*) kill $p;; esac; rm -f %s; fi" % (TPID, TPID, TPID)
 NONE = "00:00:00:00:00:00"                            # no iPhone is known: an address that never connects
 FLUSH = 12                                            # the qnx6 disk really writes every ~10 s, and the NBT has no "sync"
+DEBUG = "/fs/ram3/nbt-adapter-debug"                    # there: the Wi-Fi program writes the driver's debug messages (start --adapter-debug)
 MAC = re.compile(r"^(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
 RISK = """This installs programs that run as root on your car's head unit.
 It is experimental and was tried in one car only. A fault may restart the head unit,
@@ -96,6 +103,78 @@ def with_version(v, ver):
     if not PKG.search(v): return with_w(v, mark(ver))
     base = PKG.sub("", without_w(v).split("\n")[0], count=1); return PKG.sub(our_end(base, ver), without_w(v), count=1)
 def hidden(mac): return mac[:2] + ":…:" + mac[-2:]
+def usb_devices(text):
+    """what the NBT's "usb" lists: (vendor:product, class) of every device. One device is one block that begins with "Device Address":
+    a vendor and a product belong together only inside the same block"""
+    d = []
+    for block in re.split(r"(?m)^[ \t]*Device Address[ \t]*:", text)[1:]:
+        v, p, c = (re.search(r"(?m)^[ \t]*%s[ \t]*:[ \t]*0x([0-9A-Fa-f]{1,4})\b" % k, block) for k in ("Vendor", "Product", "Class"))
+        if v and p: d.append(("%04x:%04x" % (int(v[1], 16), int(p[1], 16)), int(c[1], 16) if c else None))
+    return d
+def phone_id(i): return i.startswith("05ac:") or i in ("18d1:2d00", "18d1:2d01")       # an iPhone, an Android phone with Android Auto on the cable
+
+
+# --- for "report": what a report must not contain, and how far the Wi-Fi came ---
+# ---- what a report must not contain (the same kinds as tools/check_private.py looks for, and what is made of them)
+R_ADDR = re.compile(r"(?<![0-9A-Fa-f:-])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![0-9A-Fa-f:-])")     # Bluetooth and Wi-Fi addresses
+R_BARE = re.compile(r"(?<![0-9A-Za-z])(?=[0-9A-F]*[A-F])(?=[0-9A-F]*[0-9])[0-9A-F]{12}(?![0-9A-Za-z])")  # ... written without colons
+R_SHORT = re.compile(r"(?<![0-9A-Fa-f:])[0-9A-Fa-f]{2}:\u2026:[0-9A-Fa-f]{2}(?![0-9A-Fa-f:])")           # ... as this installer shortens them
+R_IP6 = re.compile(r"(?<![0-9A-Za-z:])(?:fe80|f[cd][0-9a-f]{2}|[23][0-9a-f]{3}):[0-9a-f:]*:[0-9a-f]{1,4}(?:%\w+)?(?![0-9A-Za-z:])", re.I)   # made of the Wi-Fi address
+R_VIN = re.compile(r"(?<![A-Z0-9])(?=[A-HJ-NPR-Z0-9]*[A-HJ-NPR-Z])(?=[A-HJ-NPR-Z0-9]*[0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9])")
+R_TEL = re.compile(r"\+\d{8,}")
+R_MAIL = re.compile(r"\b[\w.+-]+@(?!v\d)[\w-]+\.[a-z]{2,}\b", re.I)
+R_SSID = re.compile(r"\bnbt-wireless-[0-9A-Za-z]{4}\b")
+ZERO = "000000000000"                                                                                     # "no phone": not an address of anybody
+
+
+def scrub(text, secrets=()):
+    """text without addresses, VINs, telephone numbers, e-mails, the Wi-Fi name and the given secrets. The same address gets the
+    same number everywhere, so the log can still be followed. Returns (text, how many things were replaced)."""
+    seen, n = {}, [0]
+
+    def addr(m):
+        k = re.sub(r"[^0-9A-Fa-f]", "", m.group(0)).lower()
+        if k == ZERO: return m.group(0)
+        n[0] += 1
+        return "ADDR-%d" % seen.setdefault(k, len(seen) + 1)
+
+    def other(word):
+        def f(m):
+            n[0] += 1
+            return word
+        return f
+    for s in sorted((s for s in secrets if s and len(s) >= 4), key=len, reverse=True):
+        n[0] += text.count(s); text = text.replace(s, "***")
+    text = R_ADDR.sub(addr, text)
+    text = R_BARE.sub(addr, text)
+    text = R_SHORT.sub(other("ADDR"), text)
+    text = R_IP6.sub(other("IP6"), text)
+    text = R_VIN.sub(other("VIN"), text)
+    text = R_TEL.sub(other("TEL"), text)
+    text = R_MAIL.sub(other("E-MAIL"), text)
+    text = R_SSID.sub(other("(the Wi-Fi name)"), text)
+    return text, n[0]
+
+
+STEPS = (("the Wi-Fi program found the adapter", r"^usb: adapter ([0-9a-f]{4}:[0-9a-f]{4})"),
+         ("the firmware is loaded and the chip started", r"^chip (\S+) cut \d+, RF paths \d+, firmware ([\d.]+)"),
+         ("the Wi-Fi network is announced", r"^announcing \".*\" on channel (\d+)"),
+         ("a phone joined the Wi-Fi", r"^station \d+ joined"),
+         ("CarPlay or Android Auto came up", None))
+UP = re.compile(r"^\d\d:\d\d:\d\d (iPhone connected|Android Auto: the phone answered)", re.M)
+
+
+def how_far(wifi, controller):
+    """[(step, reached, detail)] from the Wi-Fi program's and the controller's log, newest run"""
+    out = []
+    for what, r in STEPS:
+        if r is None:
+            m = UP.search(controller); out.append((what, bool(m), m.group(1) if m else ""))
+        else:
+            m = None
+            for m in re.finditer(r, wifi, re.M): pass                # the last one
+            out.append((what, bool(m), " ".join(g for g in m.groups() if g) if m and m.groups() else ""))
+    return out
 
 
 class Nbt:
@@ -111,7 +190,7 @@ class Nbt:
 
 
 class Installer:
-    anyphone, android, touch = True, None, None     # touch: True --touchpad, False --no-touchpad, None as it was (new: off)
+    anyphone, android, touch, debug = True, None, None, False     # touch: True --touchpad, False --no-touchpad, None as it was (new: off)
     def __init__(self, nbt, yes=False, out=print, flush=FLUSH, backups=None, logs=None, ask=input, tty=lambda: bool(sys.stdin and sys.stdin.isatty())):
         self.n, self.yes, self.out, self.flush, self.ask, self.tty = nbt, yes, out, flush, ask, tty      # tty: can somebody answer? (the tests give their own)
         self.backups = backups or os.path.join(ROOT, "backups"); self.logdir = logs or os.path.join(ROOT, "logs")
@@ -265,7 +344,9 @@ class Installer:
         for src, _, _ in FILES + LFILES:
             if not os.path.isfile(os.path.join(ROOT, src)): line("missing here: %s (use the release's zip, or run ./build.sh)" % src, False)
         st = self.cat("/fs/ram3/nbt-aa-state").decode("utf-8", "replace"); m = re.search(r"state=(\S+)", st); line("host program runs", bool(m), m[1] if m else "", False)
-        usb = self.sh(LIB + "/usr/sbin/usb", ok=False); line("Wi-Fi adapter (2357:011e) is plugged in", "0x2357" in usb and "0x011e" in usb, "", False)
+        usb = self.sh(LIB + "/usr/sbin/usb", ok=False); dev = usb_devices(usb); found = [i for i, _ in dev if i in ADAPTERS]
+        other = [i for i, c in dev if i not in ADAPTERS and not phone_id(i) and c != 9]      # not the phones of the next line, not hubs (class 9)
+        line("Wi-Fi adapter is plugged in", bool(found), ", ".join(found) or "none of the %d recognised ones" % len(ADAPTERS) + ("; other USB devices: " + ", ".join(other) if other else ""), False)
         line("no phone on the cable", "0x05ac" not in usb and not re.search("0x18d1(?s:.*?)0x2d0[01]", usb), "", False)
         v = self.running(); line("our programs do not run", not v, "; ".join(x.strip()[:60] for x in v), False)
         line("nothing left of a broken off installation", not self.there(NEW) and not self.there(OLD), "install cleans it up", False)
@@ -308,6 +389,8 @@ class Installer:
 
     def start(self):
         if not self.intact(): raise Problem("not installed")
+        self.sh(": > %s" % DEBUG if self.debug else "rm -f %s" % DEBUG)     # in RAM: gone at the NBT's next start
+        if self.debug: self.out("The Wi-Fi program writes the driver's debug messages until the NBT restarts. Afterwards: report")
         self.touchpad(); self.langas()
         self.out(self.sh("sh %s/wireless.sh start" % H)); time.sleep(min(3, self.flush)); self.out(self.sh("sh %s/wireless.sh status" % H))
     def touchpad(self):
@@ -375,6 +458,42 @@ class Installer:
         for n, c in (("processes.txt", "pidin ar"), ("system.txt", "date; pidin info; df -k /fs/ram3 %s" % P)):
             with open(os.path.join(d, n), "wb") as f: f.write(hide(self.sh(c, ok=False).encode()))
         self.out("%d logs in %s. They contain Bluetooth addresses and names of phones: do not publish them as they are." % (k, shown(d))); return d
+    def report(self):
+        """one text file about how the Wi-Fi went, to attach to a report: without addresses, the Wi-Fi password, the network's
+        name, VINs, telephone numbers and e-mails, and without the logs that hold names of phones and contacts"""
+        W = "/fs/ram3/nbt-wl"
+        secrets = [self.old_conf("PASS", r"[^'\s]+") or ""]
+        get = lambda q: self.cat(q).decode("utf-8", "replace")
+        wifi, ctl = get(W + "/wifi.log"), get(W + "/log")
+        usb = self.sh(LIB + "/usr/sbin/usb", ok=False); dev = usb_devices(usb)
+        sessions = self.sh("ls -t %s/logs 2>/dev/null" % H, ok=False).split()[:2]
+        parts = [("Summary", None), ("USB devices", "\n".join("%s class %s%s" % (i, "?" if c is None else "%02x" % c, "   <- an adapter of the list" if i in ADAPTERS else "")
+                                                             for i, c in dev) or "none")]
+        for t, q in (("Wi-Fi program", W + "/wifi.log"), ("Wi-Fi program, the run before", W + "/wifi.prev"), ("Controller", W + "/log"),
+                     ("Controller, before", W + "/log.prev"), ("Bluetooth link", W + "/bt.log"), ("Android Auto Bluetooth", W + "/aabt.log")) \
+                + tuple(("Session " + x, H + "/logs/" + x) for x in sessions):
+            b = get(q)
+            if b: parts.append((t, "\n".join(b.splitlines()[-1500:])))
+        parts.append(("System", self.sh("date; pidin info; df -k /fs/ram3 %s" % P, ok=False)))
+        parts.append(("Crash files in /var/dump (names only)", self.sh("ls -lt /var/dump 2>/dev/null", ok=False) or "none"))
+        up = how_far(wifi, ctl); mode = "on" if self.there(DEBUG) else "off"
+        s = ["nbt-wireless report", "version: %s" % (self.cat(H + "/version").decode("utf-8", "replace").strip() or "?"),
+             "adapter debug messages: %s" % mode, ""]
+        for what, ok, det in up: s.append("[%s] %s%s" % ("x" if ok else " ", what, (": " + det) if det else ""))
+        last = [w for w, ok, _ in up if ok]
+        s.append(""); s.append("It came as far as: %s" % (last[-1] if last else "nothing: the Wi-Fi program did not find the adapter"))
+        parts[0] = ("Summary", "\n".join(s))
+        text = "".join("==== %s ====\n%s\n\n" % (t, b.rstrip("\n")) for t, b in parts)
+        text, n = scrub(text, secrets)
+        left = [k for k, r in (("an address", R_ADDR), ("an address without colons", R_BARE), ("a VIN", R_VIN), ("a telephone number", R_TEL), ("an e-mail", R_MAIL),
+                               ("the Wi-Fi name", R_SSID)) if r.search(text)] + (["the Wi-Fi password"] if any(x and x in text for x in secrets) else [])
+        if left: raise Problem("the report still holds %s: it was not written" % ", ".join(left))
+        os.makedirs(self.logdir, exist_ok=True)
+        f = os.path.join(self.logdir, "report-%s.txt" % time.strftime("%Y%m%d-%H%M%S"))
+        with open(f, "w", encoding="utf-8", newline="\n") as h: h.write(text)
+        for line in s: self.out(line)
+        self.out("\nREPORT %s (%d things were replaced, e.g. addresses by ADDR-1). Look through it, then attach it to your post." % (shown(f), n))
+        return f
     def uninstall(self):
         self.place_free(); self.agree("Remove nbt-wireless (and its animation, langas/) from the NBT's disk? CarPlay with the cable and the NBT's own files are not touched.")
         self.sh("rm -f %s" % AUTO); self.stop(True); self.sh(TSTOP); self.sh(LSTOP)
@@ -397,7 +516,7 @@ class Installer:
         self.out("Different from the backup %s. The host program itself changes its settings and pairing (carplay/, slot, bt-user); anything else is unexpected." % k[-1]); return False
 
 
-COMMANDS = ("check", "install", "start", "stop", "enable", "disable", "status", "logs", "uninstall")
+COMMANDS = ("check", "install", "start", "stop", "enable", "disable", "status", "logs", "report", "uninstall")
 
 
 def main():
@@ -407,13 +526,14 @@ def main():
     ap.add_argument("--android", metavar="ADDRESS", help="Bluetooth address of your own Android phone"); ap.add_argument("--no-android", action="store_true", help="no Android Auto, CarPlay only")
     ap.add_argument("--own-only", action="store_true", help="no other phones"); ap.add_argument("--touchpad", action="store_true", help="install: the iDrive Touch pad drives the phone")
     ap.add_argument("--no-touchpad", action="store_true", help="install: it does not (the default for a new installation; an update keeps the choice)")
+    ap.add_argument("--adapter-debug", action="store_true", help="start: the Wi-Fi program also writes the driver's debug messages, until the NBT restarts (for a report about an adapter)")
     ap.add_argument("--host"); ap.add_argument("--port", type=int)
     a = ap.parse_args()
     if a.android and not MAC.match(a.android): print("PROBLEM: --android is not a Bluetooth address"); return 1
     if a.touchpad and a.no_touchpad: print("PROBLEM: --touchpad or --no-touchpad, not both"); return 1
     n = Nbt(a.host, a.port)
     try:
-        d = Installer(n, a.yes); d.android = "no" if a.no_android else a.android.upper() if a.android else None; d.anyphone = not a.own_only; d.touch = True if a.touchpad else False if a.no_touchpad else None
+        d = Installer(n, a.yes); d.android = "no" if a.no_android else a.android.upper() if a.android else None; d.anyphone = not a.own_only; d.touch = True if a.touchpad else False if a.no_touchpad else None; d.debug = a.adapter_debug
         r = getattr(d, a.command)()
     except (Problem, OSError, EOFError) as e: print("\nPROBLEM: %s" % e); return 1
     finally: n.close()

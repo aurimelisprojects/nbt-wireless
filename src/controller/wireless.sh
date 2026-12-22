@@ -5,8 +5,8 @@
 #   wireless.sh start | stop | status
 #   ("run" is the program itself; "auto" is called at boot from cluster-trace.sh, see armed below)
 #
-# Beside it: conf (PHONE CAR SSID PASS CHANNEL, optional STATE ANDROID ANYPHONE), nbtwifi,
-# rtw8821a_fw.bin, btlink, bmw_iap.sh, shim/libusbdi.so.2.
+# Beside it: conf (PHONE CAR SSID PASS CHANNEL, optional STATE ANDROID ANYPHONE), nbtwifi, the
+# adapters' firmware (rtw*_fw.bin, one for each chip), btlink, bmw_iap.sh, shim/libusbdi.so.2.
 #
 # When it begins: the key is on, native_service waits for a phone, the Wi-Fi adapter is there and
 # the iPhone is connected to the car over Bluetooth. It makes way for an iPhone on the cable. BMW's
@@ -38,7 +38,13 @@ B=$R/nbt-bmw
 U=$R/nbt-usb
 N=$R/nbt-aa-native
 REALUSB=/usr/sbin/usb
+# "install.py start --adapter-debug" makes this file: the Wi-Fi program then logs every step of the adapter's
+# driver. It is in the RAM disk: gone with the next restart of the NBT, or with a start without that option
+DEBUG=$R/nbt-adapter-debug
 USBNAME=/bin/usb
+# the USB Wi-Fi adapters that nbtwifi drives, vendor:product as "usb" shows them. On one line, the
+# only list here: the stand-in for "usb" below gets it too
+ADAPTERS="0bda:0811 0bda:0820 0bda:0821 0bda:8822 0bda:0823 0bda:a811 0411:0242 0411:029b 04bb:0953 056e:4007 056e:400e 056e:400f 0846:9052 0e66:0023 2001:3314 2001:3318 2019:ab32 20f4:804b 2357:011e 2357:011f 2357:0120 3823:6249 7392:a811 7392:a812 7392:a813 7392:b611 0bda:8812 0bda:881a 0bda:881b 0bda:881c 0409:0408 0411:025d 04bb:0952 050d:1106 050d:1109 0586:3426 0789:016e 07b8:8812 0846:9051 0b05:17d2 0df6:0074 0e66:0022 1058:0632 13b1:003f 148f:9097 1740:0100 2001:330e 2001:3313 2001:3315 2001:3316 2019:ab30 20f4:805b 2357:0101 2357:0103 2357:010d 2357:010e 2357:010f 2357:0122 2604:0012 7392:a822 0bda:b812 0bda:b82c 0bda:2102 7392:b822 7392:c822 7392:d822 7392:e822 7392:f822 0bda:b81a 0b05:1841 0b05:184c 0b05:19aa 0b05:1870 0b05:1874 2001:331e 2001:331c 2001:331f 13b1:0043 13b1:0045 2357:012d 2357:0138 2357:0115 2357:012e 2357:0116 2357:0117 0846:9055 0e66:0025 04ca:8602 20f4:808a 20f4:805a 056e:4011 2c4e:0107 2c4e:010a 2001:3322 0bda:d723 7392:d611"
 LIBS=/lib:/usr/lib:/opt/sys/lib:/opt/conn/lib
 TMPDIR=$R   # here-docs: the NBT has no writable /tmp; not exported, BMW's program must not inherit it
 STABLE=180   # seconds after which a start, or a session, counts as survived
@@ -169,9 +175,23 @@ procs() {
 
 usb_now() { USBS=$(LD_LIBRARY_PATH=$LIBS $REALUSB 2>/dev/null); }
 
+NL='
+'
+# one of ADAPTERS? Vendor and product must be of the same device: a device is what follows a
+# line "Device Address", up to the next one. ADAPTER: the one seen last, nbtwifi is told it
 adapter() {
-  case "$USBS" in *0x2357*0x011e*) return 0 ;; esac
-  return 1
+  ul=$NL$USBS
+  while :; do
+    case "$ul" in *"${NL}Device Address"*) ;; *) return 1 ;; esac
+    ul=${ul#*"${NL}Device Address"}
+    ub=${ul%%"${NL}Device Address"*}
+    case "$ub" in *"${NL}Vendor "*0x*"${NL}Product "*0x*) ;; *) continue ;; esac
+    ub=${ub#*"${NL}Vendor "*0x}
+    ui=${ub%%[!0-9a-f]*}
+    ub=${ub#*"${NL}Product "*0x}
+    ui=$ui:${ub%%[!0-9a-f]*}
+    case " $ADAPTERS " in *" $ui "*) ADAPTER=$ui; return 0 ;; esac
+  done
 }
 
 # an iPhone, or Android Auto running
@@ -511,7 +531,7 @@ may() {
   looked=0
   usb_now   # 4 s: this starts a program
   wired && { WHY="an iPhone is on the cable"; END=1; return 1; }
-  adapter || { WHY="the Wi-Fi adapter was pulled out"; return 1; }
+  adapter || { WHY="the Wi-Fi adapter${ADAPTER:+ ($ADAPTER)} was pulled out"; return 1; }
   return 0
 }
 
@@ -540,7 +560,6 @@ names() {
   # native_service finds phones with "usb" and runs ./nbt_carplay: stand-ins
   mkdir -p $U
   cat > $U/usb.new <<'X'
-#!/bin/sh
 TMPDIR=UDIR   # for the here-doc below: the NBT has no writable /tmp
 # Exactly the real tool, unless wireless.sh lives and our adapter is in (its number is in the file
 # "hide"). Then the real list without the adapter: native_service takes it for an Android phone and,
@@ -583,7 +602,10 @@ REALUSB 2>/dev/null | {
     case "$l" in
       "Device Address"*) a=${l##*: } ;;
       "Vendor "*) v=${l#*0x}; v=${v%% *} ;;
-      "Product "*0x011e*) [ "$v" = 2357 ] && h=1 ;;
+      "Product "*)
+        i=${l#*0x}
+        case "$ADS" in *" $v:${i%% *} "*) h=1 ;; esac   # the controller's list
+        ;;
       "Class "*)
         [ -z "$c" ] && { c=${l#*0x}; c=${c%% *}; }
         ;;
@@ -625,8 +647,12 @@ Class                      : 0x00 (Independent per interface)
 }
 exit 0
 X
-  sed -e "s#REALUSB#$REALUSB#g" -e "s#UDIR#$U#g" $U/usb.new > $U/usb.tmp && [ -s $U/usb.tmp ] &&
-    chmod 755 $U/usb.tmp && mv -f $U/usb.tmp $U/usb
+  # the list of adapters is written by echo, not by sed: it is a long line
+  {
+    echo '#!/bin/sh'
+    echo "ADS=' $ADAPTERS '"
+    sed -e "s#REALUSB#$REALUSB#g" -e "s#UDIR#$U#g" $U/usb.new
+  } > $U/usb.tmp && [ -s $U/usb.tmp ] && chmod 755 $U/usb.tmp && mv -f $U/usb.tmp $U/usb
   rm -f $U/usb.new
   [ -s $U/usb ] || { rm -f $U/usb; say "failed to make the usb list program"; return 1; }
   case "$(ls -l $USBNAME 2>/dev/null)" in *nbt-usb*) ;; *) ln -sP $U/usb $USBNAME ;; esac
@@ -697,7 +723,9 @@ begin_aa() {
   (
     cd $W
     # beacons not held: an Android phone dozes, else it loses them (2026-12-18)
-    export LD_LIBRARY_PATH=$LIBS NBTWIFI_FW=$H NBTWIFI_PASS="$PASS" NBTWIFI_NOHOLD=1
+    export LD_LIBRARY_PATH=$LIBS NBTWIFI_FW=$H NBTWIFI_PASS="$PASS" NBTWIFI_NOHOLD=1 \
+      NBTWIFI_ADAPTER=$ADAPTER
+    [ -f $DEBUG ] && export NBTWIFI_DEBUG=1
     # the phone comes to us (TCP 5288), we do not go to its head unit server
     [ -n "$BTAA" ] && export NBTWIFI_AA_NOHUS=1
     (
@@ -989,7 +1017,8 @@ begin() {
   fi
   (
     cd $W
-    export LD_LIBRARY_PATH=$LIBS NBTWIFI_FW=$H NBTWIFI_PASS="$PASS"
+    export LD_LIBRARY_PATH=$LIBS NBTWIFI_FW=$H NBTWIFI_PASS="$PASS" NBTWIFI_ADAPTER=$ADAPTER
+    [ -f $DEBUG ] && export NBTWIFI_DEBUG=1
     (
       echo 'exec 2>&1; echo $$ > wifi.pid; exec "$@"' | cat > go.sh
       sh go.sh $H/nbtwifi carplay "$SSID" "$CHANNEL" 864000 $CAR

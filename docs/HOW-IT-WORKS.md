@@ -93,6 +93,10 @@ Two things, both in RAM only: nothing of this is written to the disk, and all of
 
 ## Limits of the design
 
-- Only the RTL8821AU chip is built in (`src/wifi/rtw88/rtw8821au.c` lists further adapters with it; only `2357:011e` is looked for and was tried).
-- The channel is 36, with 802.11n. Whether and how 5 GHz may be used in a car differs from country to country.
+- Four chips are built in, with their drivers from Linux v6.15: RTL8821AU, RTL8812AU, RTL8822BU and RTL8723DU. The USB IDs of
+  `src/wifi/rtw88/rtw8821au.c`, `rtw8812au.c`, `rtw8822bu.c` and `rtw8723du.c` are looked for; the Wi-Fi program, the controller and the
+  installer each have the list, and `tools/adapter_ids.py` checks that they are the same. The controller passes the ID it found to the
+  Wi-Fi program (`NBTWIFI_ADAPTER`), which picks the driver by it. Only `2357:011e` was tried in a car; the other three drivers were never
+  run with a real adapter ([README](../README.md#wi-fi-adapters)).
+- The channel is 36, with 802.11n. With an adapter that has no 5 GHz it is channel 6 with 802.11g. Whether and how 5 GHz may be used in a car differs from country to country.
 - If a later version of the host program drops the hook or the bridge board's USB ID, this stops working. A weekly job in this repository looks for that.

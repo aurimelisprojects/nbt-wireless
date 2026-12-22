@@ -1,7 +1,8 @@
 /* Access to the adapter's USB pipes (QNX: usbio_qnx.c). */
 #ifndef USBIO_H
 #define USBIO_H
-struct usbio_info { int high_speed; unsigned char in, out[4]; int n_out; };
+enum { USBIO_8821A, USBIO_8812A, USBIO_8822B, USBIO_8723D };   /* the adapter's chip, by its USB ID */
+struct usbio_info { int high_speed; unsigned char in, out[4]; int n_out; unsigned vendor, device; int chip; };
 int usbio_open(struct usbio_info *info);
 void usbio_close(void);
 /* vendor request 5; bytes moved or a negative number */

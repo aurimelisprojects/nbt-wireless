@@ -92,9 +92,10 @@ of the lwIP files that are compiled in, and the licence texts: [licenses/lwIP.tx
 
 ## Realtek firmware
 
-The adapter needs `rtw8821a_fw.bin`. It is not in this repository: `tools/get_deps.py` downloads it, unmodified and with its
-licence (`LICENCE.rtlwifi_firmware.txt`), from [linux-firmware](https://gitlab.com/kernel-firmware/linux-firmware) at its tag `20261124`. The zip of a release
-contains both, and the licence text is installed beside it. Do not pass the firmware on without that text.
+The adapter needs the firmware for its chip: `rtw8821a_fw.bin`, `rtw8812a_fw.bin`, `rtw8822b_fw.bin` or `rtw8723d_fw.bin`. They are not in this repository: `tools/get_deps.py`
+downloads them, unmodified and with their licence (`LICENCE.rtlwifi_firmware.txt`), from
+[linux-firmware](https://gitlab.com/kernel-firmware/linux-firmware) at its tag `20261124`. The zip of a release contains them and the licence text, and the
+licence text is installed beside the firmware. Do not pass the firmware on without that text.
 
 ## Zig
 

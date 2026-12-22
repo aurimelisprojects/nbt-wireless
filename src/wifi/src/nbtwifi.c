@@ -10,11 +10,15 @@
 #include "debug.h"
 #include "fw.h"
 #include "rtw8821a.h"
+#include "rtw8812a.h"
+#include "rtw8822b.h"
+#include "rtw8723d.h"
 #include "hci_usb.h"
 #include "usbio.h"
 #include "ap.h"
 #include "testnet.h"
 #include "carlink.h"
+#include "channel.h"
 
 _Static_assert(sizeof(struct rtw_vif) <= sizeof(((struct ieee80211_vif *)0)->drv_priv), "vif size");
 _Static_assert(sizeof(struct rtw_sta_info) <= sizeof(((struct ieee80211_sta *)0)->drv_priv), "sta size");
@@ -43,7 +47,7 @@ static void beacon(const struct ieee80211_mgmt *m, unsigned len, const struct ie
     ++g_bss[i].n;
 }
 static bool g_ap, g_carplay;
-static unsigned bcntest; extern unsigned nbt_rsvd_count[3], nbt_bcn_nohold; void ap_beacon_test(struct rtw_dev *, unsigned);
+static unsigned bcntest, g_fw_pages[3]; extern unsigned nbt_rsvd_count[3], nbt_bcn_nohold; void ap_beacon_test(struct rtw_dev *, unsigned);
 void ap_on_join(struct rtw_dev *d, const u8 *mac, int aid) { testnet_join(d, mac); if (g_carplay) carlink_join(d, mac, aid); }
 void ap_on_leave(struct rtw_dev *d, const u8 *mac, int aid, const char *why) { if (g_carplay) carlink_leave(d, mac, aid, why); }
 /* pauses of the main loop: how long one part kept the others waiting */
@@ -85,6 +89,38 @@ static int set_channel(struct rtw_dev *d, int ch)
     return -1;
 }
 
+static const struct rtw_chip_info *const g_chips[] = { [USBIO_8821A] = &rtw8821a_hw_spec, [USBIO_8812A] = &rtw8812a_hw_spec,
+                                                       [USBIO_8822B] = &rtw8822b_hw_spec, [USBIO_8723D] = &rtw8723d_hw_spec };
+static const char *chip_name(const struct rtw_dev *d)
+{
+    switch (d->chip->id) {
+    case RTW_CHIP_TYPE_8812A: return "8812A";
+    case RTW_CHIP_TYPE_8822B: return "8822B";
+    case RTW_CHIP_TYPE_8723D: return "8723D";
+    default: return "8821A";
+    }
+}
+
+#ifdef CONFIG_RTW88_DEBUG
+/* The driver's own debug messages. They are off (the mask is 0) unless the controller starts us with NBTWIFI_DEBUG, which
+ * "install.py start --adapter-debug" asks for: then the log shows how far an adapter that does not start came. The count
+ * is limited, so that the start is still in the log later. */
+#define DBG_MAX 1500
+void rtw_dbg(struct rtw_dev *rtwdev, enum rtw_debug_mask mask, const char *fmt, ...)
+{
+    static unsigned lines;
+    char b[400];
+    va_list a;
+    (void)rtwdev;
+    if (!(rtw_debug_mask & mask) || lines > DBG_MAX) return;
+    if (lines++ == DBG_MAX) { compat_log("debug", "%u debug lines written: the rest is left out", DBG_MAX); return; }
+    va_start(a, fmt);
+    vsnprintf(b, sizeof(b), fmt, a);
+    va_end(a);
+    compat_log("debug", "%s", b);
+}
+#endif
+
 int main(int argc, char **argv)
 {
     static const int all[] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116,
@@ -97,14 +133,18 @@ int main(int argc, char **argv)
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
     signal(SIGHUP, on_signal);
-    d = hci_usb_open(&rtw8821a_hw_spec);
+    if (getenv("NBTWIFI_DEBUG")) {   /* not the messages of every packet and of the periodic tuning */
+        rtw_debug_mask = RTW_DBG_ALL & ~(unsigned)(RTW_DBG_TX | RTW_DBG_RX | RTW_DBG_PS | RTW_DBG_CFO | RTW_DBG_PATH_DIV | RTW_DBG_ADAPTIVITY);
+        compat_log("debug", "the driver's debug messages are on (at most %u lines)", DBG_MAX);
+    }
+    d = hci_usb_open(g_chips);
     if (!d) return 1;
-    if (rtw_core_init(d) || rtw_chip_info_setup(d) || rtw_register_hw(d, d->hw)) {
+    if (rtw_core_init(d) || rtw_chip_info_setup(d) || hci_usb_phy_cfg(d) || rtw_register_hw(d, d->hw)) {
         compat_log("err", "chip setup failed");
         goto out;
     }
-    printf("chip 8821A cut %u, RF paths %u, firmware %u.%u, address %02x:%02x:%02x:xx:xx:xx, rfe %u, crystal %02x\n",
-           d->hal.cut_version, d->hal.rf_path_num, d->fw.version, d->fw.sub_version, d->efuse.addr[0], d->efuse.addr[1],
+    printf("chip %s cut %u, RF paths %u, firmware %u.%u, address %02x:%02x:%02x:xx:xx:xx, rfe %u, crystal %02x\n",
+           chip_name(d), d->hal.cut_version, d->hal.rf_path_num, d->fw.version, d->fw.sub_version, d->efuse.addr[0], d->efuse.addr[1],
            d->efuse.addr[2], d->efuse.rfe_option, d->efuse.crystal_cap);
     printf("efuse country=\"%c%c\" (0x%02x 0x%02x), efuse_regd=%u, hw_cap(bw=%u nss=%u ptcl=%u), active_regd=%u (%c%c)\n",
            (d->efuse.country_code[0] >= 32 && d->efuse.country_code[0] < 127) ? d->efuse.country_code[0] : '?',
@@ -114,6 +154,7 @@ int main(int argc, char **argv)
            rtw_regd_get(d), d->regd.regulatory->alpha2[0], d->regd.regulatory->alpha2[1]);
     if (rtw_core_start(d)) { compat_log("err", "start failed"); goto out; }
     printf("radio on: MCUFW %08x CR %04x\n", rtw_read32(d, REG_MCUFW_CTRL), rtw_read16(d, REG_CR));
+    memcpy(g_fw_pages, nbt_rsvd_count, sizeof(g_fw_pages));   /* the RTL8822B's firmware went through the beacon's page: not counted below */
     rc = 0;
     if (getenv("NBTWIFI_BCNTEST")) bcntest = (unsigned)atoi(getenv("NBTWIFI_BCNTEST"));
     nbt_bcn_nohold = !!getenv("NBTWIFI_NOHOLD");
@@ -122,7 +163,14 @@ int main(int argc, char **argv)
     if (getenv("NBTWIFI_QUIET")) testnet_quiet = true;   /* no pings of our own: the computer on the other side measures */
     if (g_carplay || (argc > 4 && !strcmp(argv[1], "ap"))) {
         u64 end = compat_ms() + 1000u * (u64)atoi(argv[4]);
-        if (set_channel(d, atoi(argv[3])) || !getenv("NBTWIFI_PASS") || ap_start(d, argv[2], getenv("NBTWIFI_PASS"), atoi(argv[3]))) { compat_log("err", "AP start failed"); rc = 1; goto off; }
+        int asked = atoi(argv[3]), ch = channel_for(d->hw->wiphy, asked);   /* ch: the channel really used, for everybody below */
+        char chs[16];
+        snprintf(chs, sizeof(chs), "%d", ch);
+        if (ch != asked) {   /* the controller reads this line: the number at its end */
+            printf("channel %d is not possible with this adapter (%s GHz only): using channel %d\n", asked, ch > 14 ? "5" : "2.4", ch);
+            fflush(stdout);
+        }
+        if (set_channel(d, ch) || !getenv("NBTWIFI_PASS") || ap_start(d, argv[2], getenv("NBTWIFI_PASS"), ch)) { compat_log("err", "AP start failed"); rc = 1; goto off; }
         {
             u16 tim_off = 0, tim_len = 0;
             struct sk_buff *bcn = ieee80211_beacon_get_tim(d->hw, NULL, &tim_off, &tim_len, 0);
@@ -131,7 +179,7 @@ int main(int argc, char **argv)
             const char *names[2] = { "beacon", "probe_resp" };
             int fi;
             printf("txpwr ch %d (regd=%u, base5g_grp0=%u): OFDM 6M..54M idx=[%u %u %u %u %u %u %u %u], by_rate_5g=[%d %d %d %d %d %d %d %d], lmt_5g_ww_ofdm=%d, lmt_5g_etsi_ofdm=%d\n",
-                   atoi(argv[3]), rtw_regd_get(d), d->efuse.txpwr_idx_table[0].pwr_idx_5g.bw40_base[0],
+                   ch, rtw_regd_get(d), d->efuse.txpwr_idx_table[0].pwr_idx_5g.bw40_base[0],
                    d->hal.tx_pwr_tbl[0][DESC_RATE6M], d->hal.tx_pwr_tbl[0][DESC_RATE9M],
                    d->hal.tx_pwr_tbl[0][DESC_RATE12M], d->hal.tx_pwr_tbl[0][DESC_RATE18M],
                    d->hal.tx_pwr_tbl[0][DESC_RATE24M], d->hal.tx_pwr_tbl[0][DESC_RATE36M],
@@ -170,9 +218,9 @@ int main(int argc, char **argv)
                 compat_free_skb(f);
             }
         }
-        printf("announcing \"%s\" on channel %s\n", argv[2], argv[3]);
+        printf("announcing \"%s\" on channel %s\n", argv[2], ch == asked ? argv[3] : chs);
         fflush(stdout);
-        if (g_carplay && carlink_start(d, argv[2], getenv("NBTWIFI_PASS"), atoi(argv[3]), argv[5])) { rc = 1; ap_stop(d); goto off; }
+        if (g_carplay && carlink_start(d, argv[2], getenv("NBTWIFI_PASS"), ch, argv[5])) { rc = 1; ap_stop(d); goto off; }
         g_ap = true;
         while (compat_ms() < end && !g_stop) {
             u64 t = compat_ms();
@@ -188,7 +236,7 @@ int main(int argc, char **argv)
         printf("usb queue: a frame was sent after at most %u ms (the program noticed after at most %u ms), full %u times, failed %u, reads failed %u\n", usbio_tx_longest, usbio_tx_seen, usbio_tx_full, usbio_tx_bad, usbio_rx_bad);
         printf("main loop: longest pause radio %u ms (at %u s), driver %u ms (at %u s), CarPlay link %u ms (at %u s); over 50 ms %u times, over 200 ms %u times\n", g_pause.worst[0], (unsigned)(g_pause.when[0] / 1000),
                g_pause.worst[1], (unsigned)(g_pause.when[1] / 1000), g_pause.worst[2], (unsigned)(g_pause.when[2] / 1000), g_pause.over50, g_pause.over200);
-        printf("beacon pages: %u written, %u repeated, %u given up\n", nbt_rsvd_count[0], nbt_rsvd_count[1], nbt_rsvd_count[2]);
+        printf("beacon pages: %u written, %u repeated, %u given up\n", nbt_rsvd_count[0] - g_fw_pages[0], nbt_rsvd_count[1] - g_fw_pages[1], nbt_rsvd_count[2] - g_fw_pages[2]);
         ap_stop(d);
     }
     for (i = 0; scan && i < n && !g_stop; ++i) {

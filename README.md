@@ -1,5 +1,11 @@
 # nbt-wireless
 
+> [!IMPORTANT]
+> **This is the `new-adapters` branch: the testing version.** It takes more Wi-Fi adapters than the released version, with drivers that nobody
+> has run yet: see [Wi-Fi adapters](#wi-fi-adapters). The version that is used in a car every day is on the
+> [`main` branch](https://github.com/aurimelisprojects/nbt-wireless) and under
+> [Releases](https://github.com/aurimelisprojects/nbt-wireless/releases/latest); testing versions are the pre-releases (`-rc`) there.
+
 **Wireless CarPlay and Android Auto on the original NBT (iDrive 4), running on the head unit itself.** It uses the car's
 own Bluetooth and a small 5 GHz USB Wi-Fi adapter. No bridge board, no dongle with its own system.
 
@@ -44,8 +50,9 @@ How far each of these is proven, and in what: [What is proven](#what-is-proven).
    [nbt-aacp 2026.12.14.48](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d), its installer is on that release page
    ([commit `be19f03`](https://github.com/valinet/nbt-aacp/commit/be19f03d58da62f6528e1e372c041db5efacb4dc)). Other versions may work; the installer tells you that yours is not that version.
 3. **SSH root access** to the NBT and an **ENET cable**. Both are explained in the host program's README.
-4. **The USB Wi-Fi adapter TP-Link Archer T2U Nano (AC600).** It goes into the NBT's USB port, where the phone's cable was. `install.py check`
-   tells you whether the NBT sees it (its USB ID is `2357:011e`).
+4. **A USB Wi-Fi adapter.** Tried in a car: the **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`; it is the only one known to work. Other
+   adapters with its chip, and adapters with three more chips, are taken too, but were **not tried in a car**: [Wi-Fi adapters](#wi-fi-adapters).
+   The adapter goes into the NBT's USB port, where the phone's cable was. `install.py check` tells you whether the NBT sees one, and which.
 5. A computer with **Windows, macOS or Linux** and [Python](https://www.python.org/downloads/) 3.9 or newer. The installation into a real car was
    only done from macOS so far; on Windows 11 and Linux the installer was tested over SSH against a make-believe NBT.
 6. Your phone paired with the car over Bluetooth. An iPhone, an Android phone, or both.
@@ -179,14 +186,20 @@ again. So when you test restarts, wait at least 3 minutes between them.
 
 ```sh
 python3 install.py status
-python3 install.py logs        # copies the logs to logs/<date>/ on your computer
+python3 install.py report      # one text file to attach, without addresses, names or the password
+python3 install.py logs        # all the logs, copied to logs/<date>/ on your computer: private
 ```
+
+`report` writes `logs/report-<date>.txt`: how far the Wi-Fi came, the USB devices, the Wi-Fi program's and the controller's logs, the
+last two sessions and the names of crash files. Addresses, the Wi-Fi password and name, VINs, telephone numbers and e-mails are replaced. Look
+through it before you attach it. For an adapter that does not start, first `python3 install.py start --adapter-debug`
+([How to try your adapter](#how-to-try-your-adapter)).
 
 Please write it under [Problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems) in Discussions. The form asks for the car and its NBT software version, the nbt-wireless version (`status`,
 the line "Installed: …"), the host program's version (`check`), the phone and its system version, what you did, what you saw and at what time.
 To switch it off or remove it: [If something goes wrong](#if-something-goes-wrong).
 
-**Your logs contain private data: Bluetooth addresses, names of phones, maybe names from calls.** Do not attach the folder as it is. Copy only the lines around the
+**The logs that `logs` copies contain private data: Bluetooth addresses, names of phones, maybe names from calls.** Do not attach the folder as it is. Copy only the lines around the
 fault and replace addresses (`00:11:22:33:44:55`), names and telephone numbers. The Wi-Fi password is already removed by `logs`. Never publish the NBT's
 password, the VIN, or files from `backups/`.
 
@@ -209,6 +222,170 @@ installed, or better try without it first.
 | Connecting animation | while CarPlay connects, an animation instead of the text page: the English one, with every iDrive language of the car (see [src/langas/](src/langas/README.md)) |
 | Over the cable | each phone works when it is plugged in in place of the Wi-Fi adapter |
 | Tests without a car | 69 situations of the controller, each run in two shells (138 runs, 668 checks), plus tests of the installer, the touch pad, the connecting animation and the Bluetooth and Wi-Fi programs |
+
+### Wi-Fi adapters
+
+The Wi-Fi program takes an adapter by its USB ID and picks the driver for its chip. This is the whole list: 96 USB IDs, four chips.
+**Only one adapter was tried in a car.** The others need people who try them: a
+[car report](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports) when it works, a post under
+[Problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems) when it does not, and its line below
+changes for everybody.
+
+| Status | Adapters | What it means |
+|---|---|---|
+| ✅ **Works in a car** | 1: the TP-Link Archer T2U Nano | someone used it in a car and reported it; the report is named beside it |
+| 🟢 Should work | 25: the others with the RTL8821AU chip | not tried in a car yet: the same chip, driver and firmware as an adapter that works in a car, but nobody reported this ID yet |
+| 🟡 Might work | 70: RTL8812AU, RTL8822BU, RTL8723DU | the driver for this chip is built in and picked by the ID, but it was never run with a real adapter, in a car or anywhere else. It may not work at all |
+
+The USB ID decides, not the name on the box: one model name is sometimes sold with different chips, and a later version of a model may
+have another chip and another ID. Models are named only where the Linux drivers for the chip name them.
+
+| Maker | Model | USB ID | Chip | Status | Car reports |
+|---|---|---|---|---|---|
+| TP-Link | Archer T2U Nano (AC600) | `2357:011e` | RTL8821AU | ✅ **Works in a car** | one car (F31), in daily use since 2026-12 |
+| TP-Link | Archer T2U Plus | `2357:0120` | RTL8821AU | 🟢 Should work | none yet |
+| TP-Link | – | `2357:011f` | RTL8821AU | 🟢 Should work | none yet |
+| Realtek | – | `0bda:0811` | RTL8821AU | 🟢 Should work | none yet |
+| Realtek | – | `0bda:0820` | RTL8821AU | 🟢 Should work | none yet |
+| Realtek | – | `0bda:0821` | RTL8821AU | 🟢 Should work | none yet |
+| Realtek | – | `0bda:8822` | RTL8821AU | 🟢 Should work | none yet |
+| Realtek | – | `0bda:0823` | RTL8821AU | 🟢 Should work | none yet |
+| Realtek | – | `0bda:a811` | RTL8821AU | 🟢 Should work | none yet |
+| Edimax | – | `7392:a811` | RTL8821AU | 🟢 Should work | none yet |
+| Edimax | EW-7811UTC | `7392:a812` | RTL8821AU | 🟢 Should work | none yet |
+| Edimax | EW-7811UAC | `7392:a813` | RTL8821AU | 🟢 Should work | none yet |
+| Edimax | EW-7811UCB | `7392:b611` | RTL8821AU | 🟢 Should work | none yet |
+| D-Link | – | `2001:3314` | RTL8821AU | 🟢 Should work | none yet |
+| D-Link | – | `2001:3318` | RTL8821AU | 🟢 Should work | none yet |
+| Netgear | A6100 | `0846:9052` | RTL8821AU | 🟢 Should work | none yet |
+| TRENDnet | – | `20f4:804b` | RTL8821AU | 🟢 Should work | none yet |
+| ELECOM | WDC-433DU2HBK | `056e:4007` | RTL8821AU | 🟢 Should work | none yet |
+| ELECOM | – | `056e:400e` | RTL8821AU | 🟢 Should work | none yet |
+| ELECOM | – | `056e:400f` | RTL8821AU | 🟢 Should work | none yet |
+| Buffalo | WI-U2-433DHP | `0411:029b` | RTL8821AU | 🟢 Should work | none yet |
+| Buffalo | – | `0411:0242` | RTL8821AU | 🟢 Should work | none yet |
+| I-O DATA | – | `04bb:0953` | RTL8821AU | 🟢 Should work | none yet |
+| Planex | GW-450S | `2019:ab32` | RTL8821AU | 🟢 Should work | none yet |
+| Hawking | – | `0e66:0023` | RTL8821AU | 🟢 Should work | none yet |
+| Obihai | OBiWiFi | `3823:6249` | RTL8821AU | 🟢 Should work | none yet |
+| TP-Link | Archer T4U (AC1200) | `2357:0101` | RTL8812AU | 🟡 Might work | none yet |
+| TP-Link | Archer T4U (AC1300) | `2357:010d` | RTL8812AU | 🟡 Might work | none yet |
+| TP-Link | Archer T4UH | `2357:0103` | RTL8812AU | 🟡 Might work | none yet |
+| TP-Link | Archer T4UH (AC1300) | `2357:010e` | RTL8812AU | 🟡 Might work | none yet |
+| TP-Link | Archer T4UHP | `2357:010f` | RTL8812AU | 🟡 Might work | none yet |
+| TP-Link | Archer T4UHP | `2357:0122` | RTL8812AU | 🟡 Might work | none yet |
+| Realtek | – | `0bda:8812` | RTL8812AU | 🟡 Might work | none yet |
+| Realtek | – | `0bda:881a` | RTL8812AU | 🟡 Might work | none yet |
+| Realtek | – | `0bda:881b` | RTL8812AU | 🟡 Might work | none yet |
+| Realtek | – | `0bda:881c` | RTL8812AU | 🟡 Might work | none yet |
+| Netgear | A6200 v2 | `0846:9051` | RTL8812AU | 🟡 Might work | none yet |
+| Linksys | WUSB6300 | `13b1:003f` | RTL8812AU | 🟡 Might work | none yet |
+| Buffalo | WI-U3-866D | `0411:025d` | RTL8812AU | 🟡 Might work | none yet |
+| Belkin | F9L1109 | `050d:1109` | RTL8812AU | 🟡 Might work | none yet |
+| Belkin | – | `050d:1106` | RTL8812AU | 🟡 Might work | none yet |
+| Tenda | U12 | `2604:0012` | RTL8812AU | 🟡 Might work | none yet |
+| Amped Wireless | ACA1 | `148f:9097` | RTL8812AU | 🟡 Might work | none yet |
+| ASUS | – | `0b05:17d2` | RTL8812AU | 🟡 Might work | none yet |
+| Edimax | – | `7392:a822` | RTL8812AU | 🟡 Might work | none yet |
+| EnGenius | – | `1740:0100` | RTL8812AU | 🟡 Might work | none yet |
+| D-Link | – | `2001:330e` | RTL8812AU | 🟡 Might work | none yet |
+| D-Link | – | `2001:3313` | RTL8812AU | 🟡 Might work | none yet |
+| D-Link | – | `2001:3315` | RTL8812AU | 🟡 Might work | none yet |
+| D-Link | – | `2001:3316` | RTL8812AU | 🟡 Might work | none yet |
+| TRENDnet | – | `20f4:805b` | RTL8812AU | 🟡 Might work | none yet |
+| ZyXEL | – | `0586:3426` | RTL8812AU | 🟡 Might work | none yet |
+| NEC | – | `0409:0408` | RTL8812AU | 🟡 Might work | none yet |
+| I-O DATA | – | `04bb:0952` | RTL8812AU | 🟡 Might work | none yet |
+| Logitec | – | `0789:016e` | RTL8812AU | 🟡 Might work | none yet |
+| Abocom | – | `07b8:8812` | RTL8812AU | 🟡 Might work | none yet |
+| Sitecom | – | `0df6:0074` | RTL8812AU | 🟡 Might work | none yet |
+| Hawking | – | `0e66:0022` | RTL8812AU | 🟡 Might work | none yet |
+| WD | – | `1058:0632` | RTL8812AU | 🟡 Might work | none yet |
+| Planex | – | `2019:ab30` | RTL8812AU | 🟡 Might work | none yet |
+| TP-Link | Archer T3U v1 | `2357:012d` | RTL8822BU | 🟡 Might work | none yet |
+| TP-Link | Archer T3U Plus v1 | `2357:0138` | RTL8822BU | 🟡 Might work | none yet |
+| TP-Link | Archer T4U v3 | `2357:0115` | RTL8822BU | 🟡 Might work | none yet |
+| TP-Link | – | `2357:012e` | RTL8822BU | 🟡 Might work | none yet |
+| TP-Link | – | `2357:0116` | RTL8822BU | 🟡 Might work | none yet |
+| TP-Link | – | `2357:0117` | RTL8822BU | 🟡 Might work | none yet |
+| Mercusys | MA30H | `2c4e:0107` | RTL8822BU | 🟡 Might work | none yet |
+| Mercusys | MA30N | `2c4e:010a` | RTL8822BU | 🟡 Might work | none yet |
+| Realtek | – | `0bda:b812` | RTL8822BU | 🟡 Might work | none yet |
+| Realtek | – | `0bda:b82c` | RTL8822BU | 🟡 Might work | none yet |
+| Realtek | – | `0bda:2102` | RTL8822BU | 🟡 Might work | none yet |
+| Realtek | – | `0bda:b81a` | RTL8822BU | 🟡 Might work | none yet |
+| Edimax | EW-7822ULC | `7392:b822` | RTL8822BU | 🟡 Might work | none yet |
+| Edimax | EW-7822UTC | `7392:c822` | RTL8822BU | 🟡 Might work | none yet |
+| Edimax | EW-7822UAD | `7392:f822` | RTL8822BU | 🟡 Might work | none yet |
+| Edimax | – | `7392:d822` | RTL8822BU | 🟡 Might work | none yet |
+| Edimax | – | `7392:e822` | RTL8822BU | 🟡 Might work | none yet |
+| ASUS | USB-AC55 B1 | `0b05:1841` | RTL8822BU | 🟡 Might work | none yet |
+| ASUS | USB-AC58 rev A1 | `0b05:19aa` | RTL8822BU | 🟡 Might work | none yet |
+| ASUS | – | `0b05:184c` | RTL8822BU | 🟡 Might work | none yet |
+| ASUS | – | `0b05:1870` | RTL8822BU | 🟡 Might work | none yet |
+| ASUS | – | `0b05:1874` | RTL8822BU | 🟡 Might work | none yet |
+| D-Link | DWA-181 | `2001:331e` | RTL8822BU | 🟡 Might work | none yet |
+| D-Link | DWA-182 rev D1 | `2001:331c` | RTL8822BU | 🟡 Might work | none yet |
+| D-Link | DWA-183 rev D | `2001:331f` | RTL8822BU | 🟡 Might work | none yet |
+| D-Link | DWA-T185 rev A1 | `2001:3322` | RTL8822BU | 🟡 Might work | none yet |
+| Linksys | WUSB6400M | `13b1:0043` | RTL8822BU | 🟡 Might work | none yet |
+| Linksys | WUSB3600 v2 | `13b1:0045` | RTL8822BU | 🟡 Might work | none yet |
+| Netgear | A6150 | `0846:9055` | RTL8822BU | 🟡 Might work | none yet |
+| Hawking | HW12ACU | `0e66:0025` | RTL8822BU | 🟡 Might work | none yet |
+| LiteOn | – | `04ca:8602` | RTL8822BU | 🟡 Might work | none yet |
+| TRENDnet | TEW-808UBM | `20f4:808a` | RTL8822BU | 🟡 Might work | none yet |
+| TRENDnet | TEW-805UBH | `20f4:805a` | RTL8822BU | 🟡 Might work | none yet |
+| ELECOM | WDB-867DU3S | `056e:4011` | RTL8822BU | 🟡 Might work | none yet |
+| Realtek | – | `0bda:d723` | RTL8723DU (2.4 GHz only) | 🟡 Might work | none yet |
+| Edimax | – | `7392:d611` | RTL8723DU (2.4 GHz only) | 🟡 Might work | none yet |
+
+#### The four chips
+
+- **RTL8821AU** (also sold as RTL8811AU): one antenna, 5 GHz. The chip of the Archer T2U Nano; the driver and the firmware
+  (`rtw8821a_fw.bin`) are the same for all of these.
+- **RTL8812AU**: two antennas, 5 GHz. Driver `rtw8812a` of Linux v6.15, firmware `rtw8812a_fw.bin`. It shares most of its code with the
+  RTL8821AU's driver.
+- **RTL8822BU** (also sold as RTL8812BU): two antennas, 5 GHz. Driver `rtw8822b` of Linux v6.15, firmware `rtw8822b_fw.bin`. A different
+  generation of chip from the two above, so less of what is known to work is shared.
+- **RTL8723DU**: one antenna, **2.4 GHz only**, with Bluetooth in the same chip (not used here). Driver `rtw8723d` of Linux v6.15, firmware
+  `rtw8723d_fw.bin`. Because the chip has no 5 GHz, the Wi-Fi program uses **channel 6 with 802.11g** instead of channel 36, by itself.
+
+2.4 GHz is slower, and the car's Bluetooth works on the same frequencies. What is known: on 2026-12-12 CarPlay ran in a car for 7.5 minutes
+on channel 6 with 802.11g (picture, sound, controller, Siri), with the Archer T2U Nano; about 7 Mb/s each way were measured there, against
+45 Mb/s on 5 GHz. Android Auto was not tried on 2.4 GHz. Use a 5 GHz adapter if you can.
+
+#### How to try your adapter
+
+1. **Find its USB ID.** On a computer it is in the list of USB devices (Windows: Device Manager, the adapter, Details, Hardware Ids:
+   `VID_2357&PID_011E` is `2357:011e`; macOS: System Information, USB; Linux: `lsusb`). Or plug it into the NBT's USB port and run
+   `python3 install.py check`: the line "Wi-Fi adapter is plugged in" shows the ID. If the ID is not in the list above, the adapter is not taken.
+2. **Install and start** as [Install](#install) says. There is nothing to set for the adapter: the driver is picked by the ID.
+3. **It works:** please write a [car report](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports): the adapter's name with the
+   version on its label, its USB ID, how long it took until the picture came, and anything odd. Then its line here can say "Works in a car".
+4. **It does not work:** start it once more with the driver's debug messages, wait a minute, then make a report:
+   ```
+   python3 install.py start --adapter-debug
+   python3 install.py report
+   ```
+   `report` writes one text file, `logs/report-<date>.txt`, that begins with how far the adapter came (found, chip started, network
+   announced, phone joined, picture). Bluetooth and Wi-Fi addresses, the Wi-Fi password and name, VINs, telephone numbers and e-mails are
+   replaced, and the logs that hold names of phones or contacts are left out. Look through it, then attach it to a post in
+   [Problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems). The debug messages stop when the NBT
+   restarts.
+5. **Going back** needs nothing: pull the adapter out and plug in another one, or the phone's cable. What is installed on the NBT is the
+   same for every adapter.
+
+What the tests without a car show: every ID of the list is found by the Wi-Fi program, the controller and the installer, the right driver
+is picked for it, and other devices (phones, USB sticks, adapters with another chip) are not taken for one. What they cannot show: whether a
+driver that was never run starts its chip; the radio, the antenna and the calibration data of another board; whether the NBT's USB port
+gives a bigger adapter enough current; how the NBT's own software treats an adapter with another ID.
+
+#### Not taken
+
+Adapters with any other chip: RTL8811CU / RTL8821CU (for example the Archer T2U**B** Nano: another chip than the T2U Nano), Wi-Fi 6
+adapters (RTL8851BU, RTL8852BU, AIC8800: "AX900", "AX1800"), and the
+common 2.4 GHz adapters with Ralink / MediaTek chips (RT2870, RT3070, RT5370, MT7601U) or with the RTL8188 / RTL8192 chips. Each would
+need its own driver.
 
 ## As designed
 

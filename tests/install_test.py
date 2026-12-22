@@ -50,6 +50,9 @@ X("df", "echo \"/dev/${DISK:-sda0t178} 507888 50396 ${FREE:-457492} 10% /fs/sda1
 
 
 class Broken(OSError): pass
+USB_NAMES = {"2239:f004": ("PEIKER acustic GmbH & Co. KG", "TCB"), "05ac:12a8": ("Apple Inc.", "iPhone"), "18d1:2d00": ("Google Inc.", "Android"), "0781:5581": ("SanDisk", "Ultra"),
+             "0424:2514": ("Standard Microsystems Corp.", "USB 2.0 Hub"), "0bda:8153": ("Realtek", "USB 10/100/1000 LAN")}      # every other one: named like the adapter
+USB_CLASSES = {"00": "Independent per interface", "02": "Communication", "08": "Mass Storage", "09": "Hub"}
 ENV = {"PATH": BIN + os.pathsep + GIT, "SYSTEMROOT": os.environ["SYSTEMROOT"]} if WIN else {"PATH": BIN}
 def shell(c):
     """a command as a file on Windows: there the arguments of a program are one string, which every program takes apart in its own way"""
@@ -63,8 +66,16 @@ class Fake:
     def __init__(self, breaks=None, how="before", env=None):
         self.k, self.breaks, self.how, self.env = 0, breaks, how, env or {}
         self.r = tempfile.mkdtemp(dir=T).replace("\\", "/"); os.makedirs(self.r + os.path.dirname(D.P)); shutil.copytree(SRC, self.r + D.P, symlinks=True); os.makedirs(self.r + "/fs/ram3/nbt-wl")
-        write(self.r + "/fs/ram3/nbt-aa-state", "state=waiting_for_phone\n"); write(self.r + "/usr/sbin/usb", "#!/bin/sh\necho 'Vendor : 0x2357'; echo 'Product : 0x011e'\n", 0o755)
+        write(self.r + "/fs/ram3/nbt-aa-state", "state=waiting_for_phone\n"); self.usb("2239:f004/02", "2357:011e")      # as in tests/usb-list.txt
         self.before = self.all()
+    def usb(self, *ids):
+        """the NBT's "usb" lists these devices, in the form of tests/usb-list.txt: "vendor:product", with "/class" when that is not 00"""
+        t = ["USB 0 (EHCI) v1.10, v1.01 DDK, v1.01 HCD", ""]
+        for k, i in enumerate(ids, 1):
+            v, p, c = re.split("[:/]", i + "/00")[:3]; maker, name = USB_NAMES.get(i[:9], ("Realtek ", "802.11ac WLAN Adapter "))
+            t += ["Device Address             : %d" % k, "Vendor                     : 0x%s (%s)" % (v, maker), "Product                    : 0x%s (%s)" % (p, name),
+                  "Class                      : 0x%s (%s)" % (c, USB_CLASSES.get(c, "Vendor-specific"))] + (["Subclass                   : 0x00", "Protocol                   : 0x00"] if c != "00" else []) + [""]
+        write(self.r + "/usr/sbin/usb", "#!/bin/sh\n" + "".join("echo '%s'\n" % x for x in t + ["USB 1 (OHCI) v1.10, v1.01 DDK, v1.01 HCD"]), 0o755)
     def f(self, p): return self.r + p
     def raw(self, cmd, data=None, timeout=0):
         CMDS.add(cmd); self.k += 1; b = self.breaks == self.k
@@ -101,6 +112,14 @@ class Fake:
             if k.endswith("/version"): d[k] = (d[k][0], D.sha(D.plain(read(os.path.join(self.r, k))).encode()))
         return d
     def ours(self): return sorted(x for x in os.listdir(self.r + D.P) if x.startswith(("nbt-wireless", "langas")) or x in D.OURS)
+
+
+class Again:
+    """the make-believe NBT n for one check after another: check only reads, so every answer but that of "usb" is asked once and remembered"""
+    def __init__(self, n): self.n, self.r, self.seen = n, n.r, {}
+    def raw(self, cmd, data=None, timeout=0):
+        if "/usr/sbin/usb" not in cmd and cmd in self.seen: return self.seen[cmd]
+        self.seen[cmd] = self.n.raw(cmd, data, timeout); return self.seen[cmd]
 
 
 OUT = []; INSTALLED = ["cluster-trace.sh", "langas", "nbt-wireless"]
@@ -149,6 +168,30 @@ d.enable(); r = d.uninstall(); OK("uninstalled: everything byte for byte as befo
 l = [read(os.path.join(a, x)) for a, _, c in os.walk(n.r + "/logs") for x in c if x.endswith("session-1.txt")]; OK("logs were copied before, without the password", l and all(x == "events ***" for x in l))
 e = problem(inst(Fake()).logs); OK("logs without an installation: no error", e is None)
 
+print("== report and start --adapter-debug")
+FVIN, FTEL, FMAIL = "WB" + "A8K11050A123456", "+" + "37060000000", "someone" + "@" + "example.com"   # made up, in pieces: the private check looks for such
+n = Fake(); d = inst(n); d.install(); W = n.f("/fs/ram3/nbt-wl"); PW = conf_pw = re.search(r"^PASS='?([^'\n]+)", read(n.f(D.H + "/conf")), re.M)[1]
+NAME = re.search(r"^SSID='?([^'\n]+)", read(n.f(D.H + "/conf")), re.M)[1]
+d.debug = True; d.start(); OK("--adapter-debug: the mark for the Wi-Fi program is there", os.path.exists(n.f(D.DEBUG)))
+d.debug = False; d.stop(); d.start(); OK("a start without it takes the mark away", not os.path.exists(n.f(D.DEBUG))); d.debug = True; d.start(); d.stop()
+write(W + "/wifi.log", "usb: adapter 2357:012d (bus 0, address 2, configuration 1, interface 0, class ff)\nchip 8822B cut 2, RF paths 2, firmware 27.2, address 00:11:22:xx:xx:xx\n"
+      "announcing \"%s\" on channel 36\n[err] station 1 left: 66:77:88:99:aa:bb fe80::6477:88ff:fe99:aabb pass %s\n" % (NAME, PW))
+write(W + "/log", "12:00:01 Wi-Fi up\n12:00:02 iPhone 00:11:22:33:44:55 is near, VIN %s, %s, %s\n" % (FVIN, FTEL, FMAIL))
+write(W + "/bt.log", "link to 00-11-22-33-44-55 and 66778899AABB and 66:\u2026:bb\n"); write(n.f(D.H + "/logs/session-1.txt"), "session of 00:11:22:33:44:55\n")
+write(n.f("/fs/ram3/nbt-aa-native/carplay-1.log"), "Contact: Jonas Jonaitis\n")
+f = d.report(); t = read(f) if f else ""
+if os.environ.get("SHOW"): print(t)
+OK("report: one file in logs/", f and os.path.dirname(f) == n.r + "/logs" and os.path.basename(f).startswith("report-"))
+OK("report: how far it came, from the logs", "[x] the Wi-Fi program found the adapter: 2357:012d" in t and "[x] the Wi-Fi network is announced: 36" in t and "[ ] a phone joined the Wi-Fi" in t
+   and "It came as far as: the Wi-Fi network is announced" in t and "adapter debug messages: on" in t)
+OK("report: the USB devices, the adapter marked", "2357:011e class 00   <- an adapter of the list" in t and "2239:f004 class 02" in t)
+OK("report: no address, password, Wi-Fi name, VIN, telephone number, e-mail", not any(x in t for x in ("00:11:22:33:44:55", "66:77:88:99:aa:bb", "00-11-22-33-44-55", "66778899AABB", "66:\u2026:bb", "fe80::",
+   PW, NAME, FVIN, FTEL, FMAIL)) and "ADDR-1" in t and "ADDR-2" in t and "(the Wi-Fi name)" in t)
+OK("report: the same address keeps its number, in every way it is written", t.count("ADDR-1") == 2 and t.count("ADDR-2") == 3)
+OK("report: no CarPlay or Android Auto logs (names of contacts)", "Jonas" not in t and "session of ADDR-2" in t)
+OK("report: what was left in it is printed, not the password", not any(PW in x for x in OUT))
+d.uninstall()
+
 print("== an animation installed earlier by hand")
 n = Fake()
 for x, t in (("langas", "old program"), ("langas.bin", "old pictures"), ("versija", "v48\n"), ("isjungta", "")): write(n.f(D.LA + "/" + x), t)
@@ -193,6 +236,30 @@ e, n, q = answered("  Yes \n"); OK("yes with capitals and spaces: installed", e 
 n = Fake(); e = problem(inst(n, yes=False, ask=lambda t: "yes", tty=lambda: False).install); OK("no terminal and no --yes: refused after showing the risks, not asked, nothing written", "in a terminal, or add --yes" in (e or "") and OUT[-1] == "\n" + D.RISK and n.ours() == [] and n.all() == n.before and not os.path.exists(n.r + "/backups"))
 n = Fake(); d = inst(n); d.install(); p = n.f(D.H + "/nbtwifi"); write(p, "damaged"); OK("a damaged file: neither enabled nor started", all("damaged" in (problem(f) or "") for f in (d.enable, d.start)) and not os.path.exists(n.f(D.AUTO)))
 
+print("== check: which Wi-Fi adapter is plugged in")
+n = Fake(); d = inst(Again(n)); NO = "  note    Wi-Fi adapter is plugged in: none of the %d recognised ones" % len(D.ADAPTERS)
+def plugged(*ids):
+    """check with these USB devices in the NBT: its line about the adapter and its line about a phone; "" when check itself went wrong"""
+    n.usb(*ids); i = len(OUT); r = d.check(); a, p = ([x for x in OUT[i:] if w in x] for w in ("Wi-Fi adapter", "no phone on the cable"))
+    return (a[0], p[0][2:6]) if r is True and len(a) == len(p) == 1 else ("", "")
+before = BAD
+for i in D.ADAPTERS: OK("~adapter %s, beside the NBT's own device" % i, plugged("2239:f004/02", i) == ("  good    Wi-Fi adapter is plugged in: " + i, "good"))
+OK("each of the %d adapters of the list is found and named with its ID (%s ... %s)" % (len(D.ADAPTERS), D.ADAPTERS[0], D.ADAPTERS[-1]), BAD == before and len(set(D.ADAPTERS)) == len(D.ADAPTERS) >= 26 and "2357:011e" in D.ADAPTERS)      # 26: the RTL8821AU ones
+OK("the adapter with an iPhone, a USB stick and a hub beside it: only the adapter is named", plugged("0424:2514/09", "05ac:12a8", "7392:b611", "0781:5581/08") == ("  good    Wi-Fi adapter is plugged in: 7392:b611", "note"))
+OK("an iPhone alone is no adapter, and is not named in that line", plugged("05ac:12a8") == (NO, "note"))
+OK("an Android phone alone neither", plugged("18d1:2d00") == (NO, "note"))
+OK("nothing plugged in", plugged() == (NO, "good"))
+OK("a USB stick: no adapter, its ID is named", plugged("0781:5581/08") == (NO + "; other USB devices: 0781:5581", "good"))
+OK("a Wi-Fi adapter with a chip of another maker (0e8d:7961): no adapter, its ID is named", plugged("2239:f004/02", "0e8d:7961") == (NO + "; other USB devices: 2239:f004, 0e8d:7961", "good"))
+OK("a Realtek device that is no Wi-Fi adapter (0bda:8153)", plugged("0bda:8153") == (NO + "; other USB devices: 0bda:8153", "good"))
+OK("a hub is not named", plugged("0424:2514/09", "0781:5581/08") == (NO + "; other USB devices: 0781:5581", "good"))
+split = [(i[:5] + "011e", "2357:" + i[5:]) for i in D.ADAPTERS if i[:5] + "011e" not in D.ADAPTERS and "2357:" + i[5:] not in D.ADAPTERS]      # 2357:011e taken apart
+for a, b in split[:1] + split[-2:]:
+    OK("vendor and product of a listed adapter, but on two devices (%s and %s): no adapter" % (a, b), plugged(a, b) == (NO + "; other USB devices: %s, %s" % (a, b), "good"))
+OK("... three such pairs were tried", len(split) >= 3)
+OK("two adapters: both named", plugged("2357:011e", "0bda:a811") == ("  good    Wi-Fi adapter is plugged in: 2357:011e, 0bda:a811", "good"))
+OK("all these checks wrote nothing", n.ours() == [] and n.all() == n.before)
+
 print("== install.py over SSH, as a user runs it")
 import paramiko
 class Server(paramiko.ServerInterface):
@@ -217,7 +284,7 @@ def user(*a, password="made up", answer=""):
     OUT.append((r.stdout + r.stderr).decode("utf-8", "replace").replace("\r\n", "\n")); return r.returncode, OUT[-1]      # Windows: \r\n
 n = Fake(); port = ssh(n)
 k, t = user("check", password="wrong"); OK("a wrong password: says so, writes nothing", k == 1 and "refused the password" in t and n.all() == n.before)
-k, t = user("check"); OK("check", k == 0 and "IT CAN BE INSTALLED" in t and n.ours() == [])
+k, t = user("check"); OK("check", k == 0 and "IT CAN BE INSTALLED" in t and "  good    Wi-Fi adapter is plugged in: 2357:011e\n" in t and n.ours() == [])
 k, t = user("install", answer="yes\n"); OK("install without --yes, its input not a terminal: shows the risks, refuses, writes nothing", k == 1 and D.RISK in t and "in a terminal, or add --yes" in t and "Type yes" not in t and n.ours() == [] and n.all() == n.before)
 k, t = user("install", "--yes"); OK("install --yes: shows the risks, does not ask, installs", k == 0 and D.RISK in t and "Type yes" not in t and "INSTALLED " + VER in t and n.ours() == INSTALLED and problem(inst(n).intact) is None)
 same = all(D.sha(D.local(src)) == D.sha(open(n.f(D.H + "/" + name), "rb").read()) for src, name, _ in D.FILES) and all(D.sha(D.local(src)) == D.sha(open(n.f(D.LA + "/" + name), "rb").read()) for src, name, _ in D.LFILES); OK("every file arrived byte for byte, scripts without Windows line ends", same and b"\r" not in open(n.f(D.H + "/wireless.sh"), "rb").read())

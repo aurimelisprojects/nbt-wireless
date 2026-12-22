@@ -80,6 +80,7 @@ body:
     id: adapter
     attributes:
       label: Wi-Fi adapter and its USB ID
+      description: 'Its name with the version on its label, and the ID that `python3 install.py check` shows. With this the list of adapters in the README is kept.'
       placeholder: "TP-Link Archer T2U Nano, 2357:011e"
     validations:
       required: true

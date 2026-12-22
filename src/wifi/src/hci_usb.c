@@ -16,6 +16,18 @@ static struct usbio_info g_info;
 static struct usb_device g_udev;
 static unsigned g_errors;
 static bool g_wait;   /* NBTWIFI_SYNC: every frame waits, as before 2026-12-12 (to compare) */
+static bool g_sec;    /* the chip needs sec() after each register access: the RTL8822B, not the RTL8821A/8812A/8723D */
+
+/* usb.c's rtw_usb_reg_sec(): after an access to the part of the chip that is always powered (0x00-0xff, 0x1000-0x10ff)
+ * the first byte moved is written to 0x4e0. Only for the chips usb.c names; for the others nothing is sent. */
+static void sec(u32 addr, u32 *v)
+{
+    int r;
+    if (!g_sec || !(addr <= 0xff || (addr >= 0x1000 && addr <= 0x10ff))) return;
+    r = usbio_reg(0, 0x4e0, v, 1);
+    if (r != 1 && g_errors++ < 5)
+        compat_log("err", "write 04e0 after %04x: %d", addr, r);
+}
 
 static u32 rd(u32 addr, unsigned len)
 {
@@ -23,6 +35,7 @@ static u32 rd(u32 addr, unsigned len)
     int r = usbio_reg(1, addr, &v, len);
     if (r != (int)len && g_errors++ < 5)
         compat_log("err", "read %04x: %d", addr, r);
+    sec(addr, &v);
     return v;
 }
 static void wr(u32 addr, u32 v, unsigned len)
@@ -32,6 +45,7 @@ static void wr(u32 addr, u32 v, unsigned len)
     r = usbio_reg(0, addr, &v, len);
     if (r != (int)len && g_errors++ < 5)
         compat_log("err", "write %04x: %d", addr, r);
+    sec(addr, &v);
     if (getenv("NBTWIFI_TRACE")) {   /* which write switches the MAC off? */
         static u16 last; static unsigned n; u16 cr = 0;
         ++n;
@@ -129,8 +143,18 @@ static void interface_cfg(struct rtw_dev *d)
     rtw_write8(d, REG_RXDMA_MODE, v);
     rtw_write16_set(d, REG_TXDMA_OFFSET_CHK, BIT_DROP_DATA_EN);
 }
+/* usb.c's rtw_usb_dynamic_rx_agg_v1(), for the RTL8822B: the same numbers at high speed, another order, one write more */
+static void rx_agg_v1(struct rtw_dev *d, bool enable)
+{
+    rtw_write8_set(d, REG_TXDMA_PQ_MAP, BIT_RXDMA_AGG_EN);
+    rtw_write8_clr(d, REG_RXDMA_AGG_PG_TH + 3, BIT(7));
+    rtw_write16(d, REG_RXDMA_AGG_PG_TH, (u16)(u16_encode_bits(enable ? 5 : 0, BIT_RXDMA_AGG_PG_TH) |
+                                             u16_encode_bits(enable ? 0x20 : 1, BIT_DMA_AGG_TO_V1)));
+}
 static void rx_agg(struct rtw_dev *d, bool enable)
 {
+    if (d->chip->id == RTW_CHIP_TYPE_8822B) { rx_agg_v1(d, enable); return; }
+    if (d->chip->id == RTW_CHIP_TYPE_8723D) return;   /* usb.c: "Doesn't like aggregation." */
     rtw_write16(d, REG_RXDMA_AGG_PG_TH, (u16)(u16_encode_bits(enable ? 5 : 0, BIT_RXDMA_AGG_PG_TH) |
                                              u16_encode_bits(enable ? 0x20 : 1, BIT_DMA_AGG_TO_V1)));
     rtw_write8_set(d, REG_TXDMA_PQ_MAP, BIT_RXDMA_AGG_EN);
@@ -142,7 +166,7 @@ static const struct rtw_hci_ops ops = {
     .read8 = r8, .read16 = r16, .read32 = r32, .write8 = w8, .write16 = w16, .write32 = w32,
 };
 
-struct rtw_dev *hci_usb_open(const struct rtw_chip_info *chip)
+struct rtw_dev *hci_usb_open(const struct rtw_chip_info *const *chips)
 {
     struct ieee80211_hw *hw = calloc(1, sizeof(*hw));
     struct rtw_dev *d = calloc(1, sizeof(*d) + sizeof(struct rtw_usb));
@@ -152,14 +176,53 @@ struct rtw_dev *hci_usb_open(const struct rtw_chip_info *chip)
     hw->wiphy = calloc(1, sizeof(*hw->wiphy));
     hw->wiphy->priv = hw;
     hw->priv = d;
-    d->hw = hw; d->dev = &dev; d->chip = chip; d->hci.ops = &ops; d->hci.type = RTW_HCI_TYPE_USB;
+    d->hw = hw; d->dev = &dev; d->chip = chips[g_info.chip]; d->hci.ops = &ops; d->hci.type = RTW_HCI_TYPE_USB;
     d->hci.bulkout_num = (u8)g_info.n_out;
+    g_sec = d->chip->id == RTW_CHIP_TYPE_8822B;
     g_udev.speed = g_info.high_speed ? USB_SPEED_HIGH : USB_SPEED_FULL;
     rtw_get_usb_priv(d)->rtwdev = d;
     rtw_get_usb_priv(d)->udev = &g_udev;
     return d;
 }
 void hci_usb_close(void) { usbio_close(); }
+
+/* usb.c's rtw_usb_phy_write() and rtw_usb_phy_cfg(): the settings of the chip's own USB part, from the chip's table */
+static void phy_write(struct rtw_dev *d, u8 addr, u16 data, enum usb_device_speed speed)
+{
+    if (speed == USB_SPEED_SUPER) {
+        rtw_write8(d, REG_USB3_PHY_DAT_L, data & 0xff);
+        rtw_write8(d, REG_USB3_PHY_DAT_H, data >> 8);
+        rtw_write8(d, REG_USB3_PHY_ADR, addr | BIT_USB3_PHY_ADR_WR);
+    } else {
+        rtw_write8(d, REG_USB2_PHY_DAT, (u8)data);
+        rtw_write8(d, REG_USB2_PHY_ADR, addr);
+        rtw_write8(d, REG_USB2_PHY_CMD, BIT_USB2_PHY_CMD_TRG);
+    }
+}
+static void phy_cfg(struct rtw_dev *d, enum usb_device_speed speed)
+{
+    const struct rtw_intf_phy_para *p = speed == USB_SPEED_SUPER ? d->chip->intf_table->usb3_para : d->chip->intf_table->usb2_para;
+    for (; p && p->offset != 0xffff; ++p) {
+        if (!(p->cut_mask & BIT(d->hal.cut_version))) continue;
+        if (p->ip_sel == RTW_IP_SEL_MAC) { rtw_write8(d, p->offset, (u8)p->value); continue; }
+        if (speed != USB_SPEED_SUPER) phy_write(d, 0xf4, p->offset > 0x100 ? 0xbb : 0x9b, speed);   /* the page of the USB 2 part */
+        phy_write(d, (u8)p->offset, p->value, speed);
+    }
+}
+/* What rtw_usb_probe() does between rtw_chip_info_setup() and rtw_register_hw(). For the RTL8821A and RTL8812A nothing is
+ * sent here; for the others what their table says, for both speeds as there (RTL8822B: three writes on cut D; RTL8723D: none).
+ * Not done, on purpose: rtw_usb_switch_mode(). On Linux an adapter whose efuse asks for it is told to leave the bus and come
+ * back as a USB 3 device. The NBT's port is USB 2.0: it would come back at the same speed, after a disconnect this program does
+ * not survive, and the chip works at high speed without the switch (Linux: switch_usb_mode=N). */
+int hci_usb_phy_cfg(struct rtw_dev *d)
+{
+    if (d->chip->id == RTW_CHIP_TYPE_8821A || d->chip->id == RTW_CHIP_TYPE_8812A || !d->chip->intf_table) return 0;
+    phy_cfg(d, USB_SPEED_HIGH);
+    phy_cfg(d, USB_SPEED_SUPER);
+    if (d->chip->id == RTW_CHIP_TYPE_8822B && d->efuse.usb_mode_switch)
+        printf("usb: this adapter asks for USB 3; it stays at USB 2 here, as on a USB 2 port\n");
+    return 0;
+}
 
 int hci_usb_poll(struct rtw_dev *d, unsigned timeout_ms)
 {

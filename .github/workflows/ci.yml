@@ -27,6 +27,8 @@ jobs:
           curl -fsSLo deps/official.zip https://github.com/valinet/nbt-aacp/releases/download/v2026.12.14.48-be19f03d/NBT-AndroidAuto-Installer-2026.12.14.48-be19f03d-python.zip
           python3 src/plugin/make_package.py deps/official.zip
       - run: tests/usb_list.sh
+      - run: python3 tools/adapter_ids.py
+      - run: python3 tests/adapter_ids_test.py
       - run: python3 tests/commands.py
       - run: python3 tools/make_release.py
       - uses: actions/upload-artifact@v7

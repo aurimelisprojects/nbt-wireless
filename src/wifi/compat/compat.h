@@ -97,6 +97,7 @@ static inline u16 get_unaligned_le16(const void *p) { u16 v; memcpy(&v, p, 2); r
 #endif
 
 void compat_log(const char *level, const char *fmt, ...);
+#define __printf(a, b) __attribute__((format(printf, a, b)))   /* only for rtw_dbg in rtw88/debug.h */
 struct device { void *d; };
 #define dev_err(d, ...) compat_log("err", __VA_ARGS__)
 #define dev_warn(d, ...) compat_log("warn", __VA_ARGS__)
@@ -120,6 +121,7 @@ struct device { void *d; };
 #define __fls(x) (31u - (unsigned)__builtin_clz(x))
 #define ilog2(x) (31 - __builtin_clz(x))
 #define fls(x) ((x) ? 32 - __builtin_clz(x) : 0)
+static inline s32 sign_extend32(u32 v, int top) { u32 m = 1u << top; v &= (m << 1) - 1; return (s32)((v ^ m) - m); }   /* bit <top> is the sign */
 #define hweight8(x) __builtin_popcount((u8)(x))
 #define hweight16(x) __builtin_popcount((u16)(x))
 #define hweight32(x) __builtin_popcount((u32)(x))

@@ -58,14 +58,23 @@ int request_firmware_nowait(void *module, bool uevent, const char *name, struct 
     const char *dir = getenv("NBTWIFI_FW");
     char path[512];
     struct firmware *fw = calloc(1, sizeof(*fw));
-    u8 *b = malloc(65536);
+    size_t room = 65536, n;
+    u8 *b = malloc(room), *more;
     FILE *h;
     const char *base = strrchr(name, '/');
     (void)module; (void)uevent; (void)d; (void)f;
     snprintf(path, sizeof(path), "%s/%s", dir ? dir : ".", base ? base + 1 : name);
     h = fopen(path, "rb");
-    if (!h) { compat_log("err", "no firmware file %s", path); cont(NULL, context); return 0; }
-    fw->size = fread(b, 1, 65536, h);
+    if (!h) { compat_log("err", "no firmware file %s", path); free(b); free(fw); cont(NULL, context); return 0; }
+    n = fread(b, 1, room, h);
+    while (n == room) {   /* a file of 64 KB or more (the RTL8822B's: 161 KB): twice the room, and on */
+        more = malloc(room * 2);
+        if (!more) { fclose(h); compat_log("err", "no memory for the firmware file %s", path); free(b); free(fw); cont(NULL, context); return 0; }
+        memcpy(more, b, n); free(b); b = more; room *= 2;
+        n += fread(b + n, 1, room - n, h);
+    }
+    b[n] = 0;   /* mac.c's send_firmware_pkt() may send one byte more than the file has */
+    fw->size = n;
     fw->data = b;
     fclose(h);
     cont(fw, context);

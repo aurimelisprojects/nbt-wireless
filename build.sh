@@ -5,7 +5,7 @@
 # listed in src/qnx-symbols/. The car's own libraries are used at run time.
 set -e
 cd "$(dirname "$0")"; Z=deps/zig/zig; T=build/tmp
-[ -x $Z ] && [ -d deps/lwip ] && [ -f deps/rtw8821a_fw.bin ] && [ -f deps/nbt-aacp/src/idrive/aa_entry_plugin.cpp ] || { echo "deps/ is not complete: python3 tools/get_deps.py"; exit 1; }
+[ -x $Z ] && [ -d deps/lwip ] && [ -f deps/rtw8821a_fw.bin ] && [ -f deps/rtw8812a_fw.bin ] && [ -f deps/rtw8822b_fw.bin ] && [ -f deps/rtw8723d_fw.bin ] && [ -f deps/nbt-aacp/src/idrive/aa_entry_plugin.cpp ] || { echo "deps/ is not complete: python3 tools/get_deps.py"; exit 1; }
 rm -rf build; mkdir -p $T
 CPU="-target x86-freestanding-none -mcpu=i686 -ffreestanding -fno-stack-protector -fno-sanitize=all -mno-sse -mno-mmx -std=gnu11 -O2"
 LD="$Z ld.lld -m elf_i386 --hash-style=sysv"
@@ -58,8 +58,8 @@ shim usbshim build/shim; shim aashim build/aashim
 compile() { ( cd src/wifi; Z=../../$Z C=$1 xargs -P ${JOBS:-6} -n 2 sh -c '$Z cc $C -c $0 -o ../../$1' ) < $2; }
 wifi() {   # wifi <output> <more compiler flags> <more lwIP files>
   o=$T/$1; mkdir -p $o; W=deps/lwip/src
-  C="$CPU -fno-pic -w -Iqnx/include -Icompat -Irtw88 -Isrc $2"
-  for f in util efuse mac phy rtw88xxa rtw8821a rtw8821a_table tx rx fw sec bf coex regd sar ps main mac80211; do
+  C="$CPU -fno-pic -w -DCONFIG_RTW88_DEBUG -Iqnx/include -Icompat -Irtw88 -Isrc $2"   # the debug messages: off unless NBTWIFI_DEBUG is set
+  for f in util efuse mac phy rtw88xxa rtw8821a rtw8821a_table rtw8812a rtw8812a_table rtw8822b rtw8822b_table rtw8723x rtw8723d rtw8723d_table tx rx fw sec bf coex regd sar ps main mac80211; do
     echo rtw88/$f.c $o/$f.o; done > $o/list
   for f in compat usbio_qnx hci_usb crypto ap testnet sock_qnx nbtwifi; do echo src/$f.c $o/$f.o; done >> $o/list
   compile "$C" $o/list; C="$C -Isrc/lwip -I../../$W/include"; echo src/carlink.c $o/carlink.o > $o/list2
@@ -72,7 +72,7 @@ wifi() {   # wifi <output> <more compiler flags> <more lwIP files>
 wifi nbtwifi
 wifi nbtwifi-aa -DNBT_AA_WPP "core/ipv4/ip4 core/ipv4/ip4_addr core/ipv4/icmp core/ipv4/etharp"   # for Android Auto: also IPv4
 
-cp deps/rtw8821a_fw.bin deps/LICENCE.rtlwifi_firmware.txt build/; rm -rf $T
+cp deps/rtw8821a_fw.bin deps/rtw8812a_fw.bin deps/rtw8822b_fw.bin deps/rtw8723d_fw.bin deps/LICENCE.rtlwifi_firmware.txt build/; rm -rf $T
 
 # the changed iDrive plugin of nbt-aacp (src/plugin/, PolyForm Noncommercial 1.0.0): build/plugin/libNbtAndroidAutoMain.so
 sh src/plugin/build.sh >/dev/null

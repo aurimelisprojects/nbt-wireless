@@ -26,8 +26,8 @@ key_connecting cable_connecting cp_connecting adapter_connecting stop_connecting
 diagnostics stuck stuck_call stuck_no_help bt_silent stuck_returning knob_waiting $ANY_T \
 aabt_ended $SWITCH_T $HOLD_T"
 ALL="${*:-basic known_wifi vanishes cold cold_iphone cable android leaves breaks crashes bmw \
-ignition short_ignition no_key adapter no_adapter address restart kill9 kill9_bmw bmw_recovery \
-stale_pid three_at_once second_bt guard reboots stopping $FOUND_T}"
+ignition short_ignition no_key adapter no_adapter address adapter_other adapter_split restart \
+kill9 kill9_bmw bmw_recovery stale_pid three_at_once second_bt guard reboots stopping $FOUND_T}"
 [ -x $HERE/build/ns ] || sh $HERE/build.sh ||
   { echo "BAD  the test program was not built"; exit 2; }
 X() { cat > "$1"; chmod +x "$1"; }
@@ -206,13 +206,16 @@ trap 'exit 0' 15
 was=
 j=
 N=1
+ad=2357:011e   # the adapter; another one: the file "adapter"
+[ -f $T/c/adapter ] && read ad < $T/c/adapter
+[ "$NBTWIFI_ADAPTER" = $ad ] || echo "nbtwifi was told another adapter: '$NBTWIFI_ADAPTER'" >> $T/c/errors
 rm -f $T/c/bt
 echo "  1.0 waiting for nbt_carplay"
 while [ ! -f $T/c/wifi_crash ]; do
   cp=
   [ -f $T/c/cp ] && read cp < $T/c/cp
   kill -0 $cp 2>/dev/null || cp=
-  grep -q 0x2357 $T/c/usb || { echo "USB receive failed"; exit 1; }
+  grep -q 0x${ad%:*} $T/c/usb || { echo "USB receive failed"; exit 1; }
   # nbtwifi closes the old session's channel, btlink ends
   if [ -n "$was" ] && [ "$cp" != "$was" ]; then
     was=
@@ -310,6 +313,7 @@ Y
   X $T/h/nbtwifi-aa <<'Y'
 #!/bin/bash
 [ "$NBTWIFI_AA_NOHUS$NBTWIFI_NOHOLD" = 11 ] || echo "nbtwifi-aa environment" >> $T/c/errors
+[ "$NBTWIFI_ADAPTER" = 2357:011e ] || echo "nbtwifi-aa was told another adapter: '$NBTWIFI_ADAPTER'" >> $T/c/errors
 kill -0 $(cat $T/c/wifi 2>/dev/null) 2>/dev/null &&
   echo "two nbtwifi at the same time" >> $T/c/errors
 echo $$ > $T/c/wifi
@@ -1077,6 +1081,50 @@ for sc in $ALL; do
       connected 2
       OK "the adapter came back with another address: connected again" '[ "$(L "iPhone connected$")" = 2 ]'
       OK "the new address was not tried as an Android phone" '! grep -q 2357 <(tail -n +2 $T/c/ns.log)'
+      finish
+      ;;
+    adapter_other)
+      # another adapter of the controller's list, with Realtek's own number: hidden like the first
+      AO=2:0bda:0811:00
+      setup "$AO $IP"
+      echo 0bda:0811 > $T/c/adapter
+      ns
+      until_ 30 'grep -q several $T/ram/nbt-aa-state'
+      sleep 4
+      ctl
+      until_ 20 '[ "$(wired)" = 1 ]'
+      OK "another adapter of the list (0bda:0811) beside an iPhone on the cable: wired CarPlay started" \
+        '[ "$(wired)" = 1 ]'
+      OK "wireless was not tried" '[ ! -f $T/c/wifi ]'
+      usbset $AO
+      connected 1
+      OK "cable out: wireless with it" '[ "$(L "iPhone connected$")" = 1 ]'
+      OK "it was never taken for an Android phone" '! grep -q 0bda $T/c/ns.log'
+      usbset
+      until_ 40 '[ "$(L failed)" = 1 ]'
+      CLEAN "pulled out: everything is closed" 90
+      finish
+      ;;
+    adapter_split)
+      # an adapter's vendor on one device and its product on the next are no adapter (class 09:
+      # the host program leaves both alone)
+      HV="2:2357:010c:09 3:0bda:011e:09"
+      setup "$HV"
+      echo 2357:0120 > $T/c/adapter
+      ns
+      ctl
+      until_ 30 '[ "$(L "waiting: no Wi-Fi adapter")" = 1 ]'
+      sleep 8
+      OK "the vendor on one device, the product on the next: no adapter, nothing is touched" \
+        '[ ! -f $T/c/wifi ] && [ ! -e $T/bin/usb ] && [ ! -f $T/ram/nbt-usb/hide ] && [ ! -d $T/ram/nbt-bmw ] && [ "$(L "waiting: no Wi-Fi adapter")" = 1 ]'
+      usbset $HV 4:2357:0120:00
+      connected 1
+      OK "a real one beside them (2357:0120): connected" '[ "$(L "iPhone connected$")" = 1 ]'
+      usbset $HV   # the make-believe nbtwifi still sees 2357 and goes on
+      until_ 40 '[ "$(L "was pulled out")" = 1 ]'
+      OK "pulled out, the two stay: the controller notices and names it" \
+        '[ "$(L "the Wi-Fi adapter (2357:0120) was pulled out")" = 1 ]'
+      CLEAN "pulled out: everything is closed" 90
       finish
       ;;
     restart)

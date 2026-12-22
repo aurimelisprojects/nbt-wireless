@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+- More USB Wi-Fi adapters are recognised, no longer `2357:011e` only. The README lists every USB ID with its
+  status and says how to try an adapter and report it:
+  - the 26 USB IDs of the RTL8821AU driver's list (the chip of the Archer T2U Nano: same driver, same firmware);
+  - the 34 USB IDs of the RTL8812AU, with the Linux driver for that chip (`rtw8812a`, from Linux v6.15 like the rest) and its firmware
+    `rtw8812a_fw.bin` added;
+  - the 34 USB IDs of the RTL8822BU / RTL8812BU (`rtw8822b`, `rtw8822b_fw.bin`);
+  - the 2 USB IDs of the RTL8723DU (`rtw8723d`, `rtw8723d_fw.bin`), a 2.4 GHz-only chip: for an adapter without 5 GHz the Wi-Fi program
+    uses channel 6 instead of channel 36 by itself.
+
+  The USB ID picks the driver.
+
+  **Only the TP-Link Archer T2U Nano (`2357:011e`) was tried in a car. The other RTL8821AU adapters were not tried in a car; the drivers for
+  the RTL8812AU, RTL8822BU and RTL8723DU were never run with a real adapter at all.** The tests show that each ID is found, that it gets the right driver and that other
+  devices are not taken for an adapter; they cannot show how another board's radio behaves.
+- The controller tells the Wi-Fi program which adapter it found, and the program asks the NBT's USB for that one, as before.
+- The controller and `install.py check` now want the adapter's vendor and product in one and the same device of the USB list (before, anywhere
+  in the list). `check` shows the ID it found, and which other devices are plugged in when it found none.
+- `tools/adapter_ids.py`: the lists in the Wi-Fi program, the controller and the installer must equal the drivers'.
+- `install.py` installs the firmware of all four chips (about 240 KB more on the NBT's disk).
+- `install.py report`: one text file, `logs/report-<date>.txt`, to attach to a post: how far the Wi-Fi came (adapter found, chip started,
+  network announced, phone joined, picture), the USB devices, the Wi-Fi program's and the controller's logs, the last two sessions and the
+  names of crash files. Bluetooth and Wi-Fi addresses, the Wi-Fi password and name, VINs, telephone numbers and e-mails are replaced; the logs
+  that hold names of phones or contacts are left out. If anything is left, the file is not written.
+- `install.py start --adapter-debug`: the Wi-Fi program also writes the driver's debug messages (at most 1500 lines, not those of every
+  packet), until the NBT restarts. Without it nothing changes.
+
 ## v2026.12.20.3
 
 First public release. Wireless CarPlay and wireless Android Auto for the original NBT (iDrive 4), as an add-on to

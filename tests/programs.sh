@@ -1,16 +1,19 @@
 #!/bin/bash
-# The programs on this computer, with sanitizers: the Wi-Fi access point, the link to nbt_carplay, the USB queue, and the Bluetooth programs with a
-# make-believe car. No radio, no car.   tests/programs.sh      needs: cc, deps/ (tools/get_deps.py)
+# The programs on this computer, with sanitizers: the Wi-Fi access point, the link to nbt_carplay, the USB queue, what goes to each chip, the
+# firmware files, the channel, and the Bluetooth programs with a make-believe car. No radio, no car.   tests/programs.sh      needs: cc, deps/ (tools/get_deps.py)
 cd "$(dirname "$0")"; T=$PWD/build; mkdir -p $T; W=../src/wifi; L=../deps/lwip/src; bad=0; CC=${CC:-cc}
 DEF="-std=gnu11 -D_GNU_SOURCE -D_DARWIN_C_SOURCE -g -O1 -w -fno-strict-aliasing -fsanitize=address,undefined"; INC="-I$W/compat -I$W/rtw88 -I$W/src"
 OK() { if [ "$1" = 0 ]; then echo "  ok   $2"; else bad=$((bad+1)); echo "BAD    $2"; fi; }
 
-# ---- Wi-Fi: three programs, compiled and run at the same time
+# ---- Wi-Fi: six programs, compiled and run at the same time
 ap() { $CC $DEF $INC wifi/ap_test.c $W/src/crypto.c -o $T/ap_test && $T/ap_test; }
 link() { local l= f; for f in init def mem memp netif pbuf tcp tcp_in tcp_out timeouts inet_chksum ip ipv6/ethip6 ipv6/icmp6 ipv6/inet6 ipv6/ip6 ipv6/ip6_addr ipv6/nd6; do l="$l $L/core/$f.c"; done
   $CC $DEF -fno-sanitize=alignment $INC -I$W/src/lwip -I$L/include wifi/link_test.c $W/src/testnet.c $l $L/netif/ethernet.c -o $T/link_test && $T/link_test; }
 usb() { $CC -std=gnu11 -D_GNU_SOURCE -D_DARWIN_C_SOURCE -g -O1 -w '-D_Static_assert(a,b)=' -I$W/src -I$W wifi/usb_test.c -lpthread -o $T/usb_test && $T/usb_test; }
-for x in ap link usb; do $x > $T/$x.txt 2>&1 & eval "p_$x=$!"; done
+hci() { $CC $DEF $INC wifi/hci_test.c $W/src/compat.c -o $T/hci_test && $T/hci_test; }
+fw() { $CC $DEF $INC wifi/fw_test.c $W/src/compat.c -o $T/fw_test && $T/fw_test $T ../deps; }
+channel() { $CC $DEF $INC wifi/channel_test.c -o $T/channel_test && $T/channel_test; }
+for x in ap link usb hci fw channel; do $x > $T/$x.txt 2>&1 & eval "p_$x=$!"; done
 
 # ---- does aabt give the NBT its IAP back exactly as Connectivity registers it
 echo "== aabt"; D="-Dmain=b_main -D__get_errno_ptr=s_errno -Dclock_gettime=s_clock"; for f in open write read delay alarm signal exit getenv; do D="$D -D$f=s_$f"; done
@@ -32,5 +35,5 @@ K ia 0 "iphone android " "both"; K ai 0 "android iphone " "both, the other way r
 K m 0 "other " "a Mac"; K n 0 "other " "the services are not known yet"; K iiam 0 "iphone iphone android other " "four"; K - 0 "" "nothing is connected"; K x 3 "" "Bluetooth does not answer"
 $T/sim_who i | grep -qx 'iphone=00:AB:22:33:44:55'; OK $? "the address in capitals"
 
-for x in ap link usb; do v=p_$x; wait ${!v}; r=$?; echo "== wifi: $x"; cat $T/$x.txt; OK $r "$x"; done
+for x in ap link usb hci fw channel; do v=p_$x; wait ${!v}; r=$?; echo "== wifi: $x"; cat $T/$x.txt; OK $r "$x"; done
 [ $bad = 0 ] && echo "PROGRAMS GOOD" || echo "PROGRAMS: $bad ERRORS"; [ $bad = 0 ]
