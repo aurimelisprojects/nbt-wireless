@@ -29,7 +29,8 @@ void *usbd_parse_descriptors(struct usbd_device *d, struct usbd_desc_node *n, u3
 int usbd_open_pipe(struct usbd_device *d, void *e, struct usbd_pipe **p) { (void)d; ++opened; *p = e; return 0; }
 int usbd_close_pipe(struct usbd_pipe *p) { (void)p; ++closed; return 0; }
 struct usbd_urb *usbd_alloc_urb(struct usbd_urb *u) { (void)u; return &urbs[n_urbs++]; }
-void *usbd_alloc(u32 n) { return calloc(1, n); }
+static void *mems[8]; static int n_mems;   /* the program ends with them; here they go before the next run */
+void *usbd_alloc(u32 n) { return mems[n_mems++] = calloc(1, n); }
 int usbd_abort_pipe(struct usbd_pipe *p) { (void)p; return 0; }
 int usbd_setup_bulk(struct usbd_urb *u, u32 f, void *b, u32 n) { int i; for (i = 0; i < n_urbs; ++i) if (urbs[i].used && (u == &urbs[i] || b == urbs[i].b)) ++wrong; u->dir = f; u->len = n; u->b = b; return 0; }
 int usbd_urb_status(struct usbd_urb *u, u32 *s, u32 *l) { *s = u->status; *l = u->got; return !u->status ? 0 : u->status >> 24 == 4 ? 260 : 5; }   /* as libusbdi: a time limit is not in the bits of the other errors */
@@ -61,7 +62,7 @@ int usbd_io(struct usbd_urb *u, struct usbd_pipe *p, usbd_done f, void *h, u32 m
     if (away && !((how == SILENT || how == LEFT) && (u->dir & 3) == URB_DIR_OUT)) fn->removal(0, &disk);
     return 0;
 }
-static int run(int h) { how = h; n_urbs = pending = hung = 0; memset(urbs, 0, sizeof urbs); memset(&g_cbw, 0, sizeof g_cbw); memset(&g_csw, 0, sizeof g_csw); ejects = allows = wrong = reads = opened = closed = 0; g_have = g_gone = 0; g_in = g_out = 0; g_dev = 0; return cdmode_switch(); }
+static int run(int h) { while (n_mems) free(mems[--n_mems]); how = h; n_urbs = pending = hung = 0; memset(urbs, 0, sizeof urbs); memset(&g_cbw, 0, sizeof g_cbw); memset(&g_csw, 0, sizeof g_csw); ejects = allows = wrong = reads = opened = closed = 0; g_have = g_gone = 0; g_in = g_out = 0; g_dev = 0; return cdmode_switch(); }
 static int tidy(void) { return !wrong && !hung && !pending && !connected && !attached && opened == closed; }
 int main(void)
 {
