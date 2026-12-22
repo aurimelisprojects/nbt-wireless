@@ -42,7 +42,7 @@ jobs:
         with: {python-version: "${{ matrix.python }}"}
       - uses: actions/download-artifact@v8
         with: {name: release, path: dist}
-      - run: Expand-Archive (Get-Item dist\*.zip -Exclude *-windows.zip) unpacked
+      - run: Expand-Archive (Get-Item dist\*.zip -Exclude *-windows*.zip) unpacked
       - run: python -m pip install -r (Get-Item unpacked\*\requirements.txt)
       - run: |
           $env:RELEASE = (Get-Item unpacked\*).FullName; $env:QUICK = "1"
