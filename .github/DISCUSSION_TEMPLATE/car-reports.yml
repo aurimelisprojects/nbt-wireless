@@ -64,7 +64,7 @@ body:
     attributes:
       label: nbt-wireless version
       description: '`python3 install.py status`, the line "Installed: …"'
-      placeholder: v2026.12.20.3
+      placeholder: v2026.12.23
     validations:
       required: true
 

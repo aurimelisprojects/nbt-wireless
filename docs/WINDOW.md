@@ -2,9 +2,9 @@
 
 The same installer as in the usual Windows zip, but with buttons. It also checks the connection first, and can install the main program, [nbt-aacp ↗](https://github.com/valinet/nbt-aacp), for you.
 
-**It is experimental:** we tried it on Windows 11 against a make-believe NBT, not with a real one, and "Fresh" least of all. The proven way is the menu: [Install](../README.md#windows).
+**It is experimental:** we tried it on Windows 11 against a make-believe NBT, not with a real one, and "Fresh" least of all. The usual way is the menu: [Install](../README.md#windows).
 
-1. Download **`nbt-wireless-v…-windows-experimental.zip`** from [the releases](https://github.com/aurimelisprojects/nbt-wireless/releases). Right-click it, **"Extract All…"**, and open the new folder.
+1. Download **`nbt-wireless-v…-windows-experimental.zip`** from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest). Right-click it, **"Extract All…"**, and open the new folder.
 2. Park. Connect the ENET cable, switch the ignition on, the car's battery well charged.
 3. Double-click **`nbt-wireless-window.bat`**. Windows asks because it is not signed: press **Run**.
 4. Type the NBT's root password (the one for SSH) and press **Connect**. It tries SSH, looks at what is installed and chooses what fits; you can change it:

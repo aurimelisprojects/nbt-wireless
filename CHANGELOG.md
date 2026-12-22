@@ -1,8 +1,9 @@
 # Changelog
 
-## v2026.12.23-rc1
+## v2026.12.23
 
-**A test version of the Windows installer.** The programs that go into the car are the ones of v2026.12.20.3. The Windows zips have not been tried with a real NBT yet.
+**New: installing from Windows without Python and without typed commands.** The programs that go into the car are the ones of v2026.12.20.3, byte for byte: if that version works in your
+car, you do not need this one. The Windows zips were tried on Windows 11 against a make-believe NBT, not yet with a real one.
 
 - **Windows: a zip of its own, `nbt-wireless-<version>-windows.zip`, that needs no Python on the computer.** Unpack it and double-click `nbt-wireless.bat`: a menu opens
   that does what `install.py` does (check, install, start, enable, status, logs, stop, disable, uninstall) and says what comes next. It asks for the NBT's

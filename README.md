@@ -72,9 +72,11 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
    | **3 Start** | starts it now, until the next restart |
    | **4 Enable** | when CarPlay or Android Auto has worked for a while: from now on it starts by itself. **Without this, nothing comes after a restart of the car** |
 
+This way is new, and has not been tried with a real NBT yet; what it puts into the car is what the other way puts there. [Tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports) how it went.
+
 Nothing is installed on your computer: Python is in the folder. Keep the folder, your backup is in it. Where this page or another one says `python3 install.py status`, choose **Status** in the menu; the same for every other command.
 
-Rather buttons than a menu? There is [a trial version with a window](docs/WINDOW.md): it can install nbt-aacp too, but it is **experimental**.
+**Experimental: a window with buttons.** The `…-windows-experimental.zip` of the same release checks the connection first and can install nbt-aacp too: [how to use it](docs/WINDOW.md).
 
 ### macOS, Linux
 
@@ -109,12 +111,12 @@ All options, also for Windows: [Details](docs/DETAILS.md#options-of-install).
 
 ### Check the result in iDrive
 
-Hold <kbd>BACK</kbd>, then <kbd>OPTION</kbd> → **Settings** → **About**. The line of the slot "(in use)" must show our mark, here for v2026.12.20.3:
+Hold <kbd>BACK</kbd>, then <kbd>OPTION</kbd> → **Settings** → **About**. The line of the slot "(in use)" must show our mark, here for v2026.12.23:
 
 | Your nbt-aacp | Look for | The whole line |
 |---|---|---|
-| The original one (most people) | **`W12203`** | `2026.12.14.48-W12203-be19f03d (in use)` |
-| With our [changed iDrive plugin](src/plugin/README.md) | **`nbtw`** | `2026.12.14.48-be19f03d+nbtw.12.20.3 (in use)` |
+| The original one (most people) | **`W1223`** | `2026.12.14.48-W1223-be19f03d (in use)` |
+| With our [changed iDrive plugin](src/plugin/README.md) | **`nbt-w`** | `2026.12.14.48-be19f03d+nbt-w.12.23 (in use)` |
 
 It looks like this, or similar (our car, with the changed plugin and an earlier version, so **your numbers will be different**):
 
