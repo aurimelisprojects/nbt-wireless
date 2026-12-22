@@ -13,3 +13,4 @@ __pycache__/
 .DS_Store
 # the private word list of tools/check_private.py: never in the repository
 /.private-words
+/nbt-aacp/

@@ -61,7 +61,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 
 ### Windows
 
-1. Download **`nbt-wireless-v…-windows.zip`** from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest) (not "Source code").
+1. Download **`nbt-wireless-v…-windows.zip`** (not the one with "experimental") from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest) (not "Source code").
 2. Right-click it, **"Extract All…"**, and open the new folder. It does not work inside the zip.
 3. Double-click **`nbt-wireless.bat`** (Windows may show only `nbt-wireless`). Windows asks because it is not signed ("The publisher could not be verified"): press **Run**. A menu opens. Type a number and press Enter, in this order:
 
@@ -73,6 +73,8 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
    | **4 Enable** | when CarPlay or Android Auto has worked for a while: from now on it starts by itself. **Without this, nothing comes after a restart of the car** |
 
 Nothing is installed on your computer: Python is in the folder. Keep the folder, your backup is in it. Where this page or another one says `python3 install.py status`, choose **Status** in the menu; the same for every other command.
+
+Rather buttons than a menu? There is [a trial version with a window](docs/WINDOW.md): it can install nbt-aacp too, but it is **experimental**.
 
 ### macOS, Linux
 

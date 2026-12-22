@@ -29,6 +29,8 @@ LWIP = (("lwip-STABLE-2_2_1_RELEASE", "https://github.com/lwip-tcpip/lwip/archiv
 PYPI = "https://files.pythonhosted.org/packages/"
 WINDOWS = tuple((url.rsplit("/", 1)[1], url, sha) for url, sha in (
     ("https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip", "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964"),
+    # only for its window library, tkinter with Tcl/Tk, which the embeddable package lacks
+    ("https://www.python.org/ftp/python/3.14.11/python-3.14.11-amd64.zip", "3cc72b5a42e613a1927f9fcf8c595760164fb488ec86db37bda4d6c6f0e75d6e"),
     # the licences of the parts of Python that its LICENSE.txt leaves out (Expat, zlib, libmpdec, ...): from the documentation of the same version
     ("https://raw.githubusercontent.com/python/cpython/v3.14.11/Doc/license.rst", "8a7329b25131f64b2bea284155f0824876b1af9f4a2f970e6335751d97dfa6dd"),
     (PYPI + "15/f8/c7bd0ef12954a81a1d3cea60a13946bd9a49a0036a5927770c461eade7ae/paramiko-3.5.1-py3-none-any.whl", "43b9a0501fc2b5e70680388d9346cf252cfb7d00b0667c39e80eb43a408b8f61"),

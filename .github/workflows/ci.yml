@@ -47,16 +47,19 @@ jobs:
       - run: |
           $env:RELEASE = (Get-Item unpacked\*).FullName; $env:QUICK = "1"
           python tests\install_test.py dash
-  windows-zip:  # the Windows zip, tested with nothing but the Python inside it
+  windows-zip:  # both Windows zips, each tested with nothing but the Python inside it
     needs: build
     runs-on: windows-latest
     timeout-minutes: 20
+    strategy: {fail-fast: false, matrix: {zip: [windows, windows-experimental]}}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with: {name: release, path: dist}
-      - run: Expand-Archive (Get-Item dist\*-windows.zip) unpacked
+      - run: Expand-Archive (Get-Item dist\*-${{ matrix.zip }}.zip) unpacked
       - run: |
+          curl.exe -fsSLo official.zip https://github.com/valinet/nbt-aacp/releases/download/v2026.12.14.48-be19f03d/NBT-AndroidAuto-Installer-2026.12.14.48-be19f03d-python.zip
+          $env:OFFICIAL = (Get-Item official.zip).FullName
           $env:RELEASE = (Get-Item unpacked\*).FullName; $env:QUICK = "1"
           & "$env:RELEASE\python\python.exe" tests\install_test.py dash
   controller:

@@ -5,7 +5,10 @@
 - **Windows: a zip of its own, `nbt-wireless-<version>-windows.zip`, that needs no Python on the computer.** Unpack it and double-click `nbt-wireless.bat`: a menu opens
   that does what `install.py` does (check, install, start, enable, status, logs, stop, disable, uninstall) and says what comes next. It asks for the NBT's
   password once, shows a `*` for every character, and takes `Ctrl+V`. Inside are Python 3.14.11 and the libraries of `requirements.txt`, unchanged: [NOTICE.md](NOTICE.md).
-- The other zip stays as it was, for macOS, Linux and a Windows computer with Python. The programs for the NBT are the same in both, and the same as in v2026.12.20.3.
+- **Experimental: `nbt-wireless-<version>-windows-experimental.zip`, the same with a window instead of the menu** (`nbt-wireless-window.bat`). It begins with "Connect": it tries
+  SSH, looks at what is installed in the NBT, and offers "Only the patch" or "Fresh". Fresh first downloads nbt-aacp 2026.12.14.48 from its author's GitHub, checks it and installs it
+  with its own installer. Not tried with a real NBT yet: [docs/WINDOW.md](docs/WINDOW.md).
+- The other zip stays as it was, for macOS, Linux and a Windows computer with Python. The programs for the NBT are the same in all three, and the same as in v2026.12.20.3.
 
 ## v2026.12.20.3
 

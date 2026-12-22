@@ -96,15 +96,15 @@ The adapter needs `rtw8821a_fw.bin`. It is not in this repository: `tools/get_de
 licence (`LICENCE.rtlwifi_firmware.txt`), from [linux-firmware](https://gitlab.com/kernel-firmware/linux-firmware) at its tag `20261124`. The zip of a release
 contains both, and the licence text is installed beside it. Do not pass the firmware on without that text.
 
-## The Windows zip
+## The Windows zips
 
-Only `nbt-wireless-<version>-windows.zip` contains, in `python/`, a copy of Python and the libraries that `install.py` needs on the computer. They are not in this
+Only `nbt-wireless-<version>-windows.zip` and `…-windows-experimental.zip` contain, in `python/`, a copy of Python and the libraries that `install.py` needs on the computer. They are not in this
 repository and never go into the car. `tools/get_deps.py` downloads them from python.org and PyPI with fixed SHA-256 sums; the zip's `SOURCE.txt` lists the addresses. All are
 unchanged, except that `python/python314._pth` says where this Python looks for its modules. Each keeps its own licence, and its text is in the zip:
 
 | What | Licence | Text, in `python/` |
 |---|---|---|
-| Python 3.14.11, "Windows embeddable package", Copyright (c) 2001 Python Software Foundation; with OpenSSL, libffi, bzip2, Zstandard, Expat, zlib-ng, libmpdec, Microsoft's C runtime and others | PSF License Version 2; the parts keep their own. SQLite, liblzma and LibTomMath, also inside, are in the public domain | `LICENSE.txt`, and for what it leaves out `LICENSE-incorporated.rst` (from Python's documentation) |
+| Python 3.14.11, "Windows embeddable package", Copyright (c) 2001 Python Software Foundation; with OpenSSL, libffi, bzip2, Zstandard, Expat, zlib-ng, libmpdec, Microsoft's C runtime and others. Only in the experimental zip, from the full package of the same version: the module `tkinter` with Tcl/Tk 9.0.5 and zlib-ng, for the window | PSF License Version 2; the parts keep their own. SQLite, liblzma and LibTomMath, also inside, are in the public domain | `LICENSE.txt`, and for what it leaves out `LICENSE-incorporated.rst` (from Python's documentation) |
 | paramiko 3.5.1 | LGPL-2.1 | `Lib/site-packages/paramiko-3.5.1.dist-info/LICENSE` |
 | cryptography 51.0.1, with OpenSSL (Apache-2.0) and the Rust libraries listed in its `sboms/` | Apache-2.0 OR BSD-3-Clause | `Lib/site-packages/cryptography-51.0.1.dist-info/licenses/` |
 | bcrypt 5.1.0 | Apache-2.0 | `Lib/site-packages/bcrypt-5.1.0.dist-info/licenses/` |
@@ -115,6 +115,9 @@ unchanged, except that `python/python314._pth` says where this Python looks for 
 **paramiko** is free software under the GNU Lesser General Public License 2.1. Its complete source code is what is in `python/Lib/site-packages/paramiko/` (also at
 <https://github.com/paramiko/paramiko>): you may change it there, or put another version in its place, and `install.py` uses that one. Nothing in the licence of this project
 forbids that, nor taking the program apart to find faults in such a change.
+
+**nbt-aacp is not in the zip.** If you choose "Fresh" in the experimental window, it downloads its official package 2026.12.14.48 from <https://github.com/valinet/nbt-aacp/releases>, checks its SHA-256 and
+runs the installer in it. It is under its own licence, PolyForm Noncommercial 1.0.0.
 
 ## Zig
 

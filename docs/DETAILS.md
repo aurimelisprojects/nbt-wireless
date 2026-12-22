@@ -18,7 +18,7 @@ What most people do not need for the installation. The short way is in the [READ
 | `--touchpad` | also the iDrive Touch pad program ([src/touchpad/](../src/touchpad/README.md)); `--no-touchpad` switches it off again. Without either, an update keeps the choice |
 
 **Windows, with an option:** open the unpacked folder, click its address bar, type `cmd`, press Enter, and give `nbt-wireless.bat` the command, for example
-`nbt-wireless.bat install --touchpad`. It takes everything that `python3 install.py` takes. With `--host` and `--port` alone the menu opens and uses them for every command.
+`nbt-wireless.bat install --touchpad`. It takes everything that `python3 install.py` takes. With `--host` and `--port` alone the menu opens and uses them for every command. [The experimental window](WINDOW.md) takes no options.
 
 For all commands: `--host 169.254.x.x --port 22` when your NBT has another address or port. The NBT's root password is asked for, or taken from the environment variable
 `NBT_PASSWORD`. `--yes` skips the questions, for scripts.
@@ -83,7 +83,7 @@ and are not removed by `uninstall`; its comparison with the backup lists them as
 | iDrive Touch pad | swipes, double tap, "hold 0.6 s" and "off" in CarPlay and Android Auto; the sensitivity setting works (see [src/touchpad/](../src/touchpad/README.md)) |
 | Connecting animation | while CarPlay connects, an animation instead of the text page: the English one, with every iDrive language of the car (see [src/langas/](../src/langas/README.md)) |
 | Over the cable | each phone works when it is plugged in in place of the Wi-Fi adapter |
-| Installer | our own car was installed from macOS only; on Windows 11 and Linux we tried it over SSH against a make-believe NBT |
+| Installer | our own car was installed from macOS only; on Windows 11 and Linux we tried it over SSH against a make-believe NBT, and so the [experimental window](WINDOW.md) |
 | Tests without a car | 69 situations of the controller, each run in two shells (138 runs, 668 checks), plus tests of the installer, the touch pad, the connecting animation and the Bluetooth and Wi-Fi programs |
 
 ## Build it yourself

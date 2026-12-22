@@ -8,7 +8,7 @@ The *host program* below is [nbt-aacp](https://github.com/valinet/nbt-aacp).
 
 Errors on your computer, before anything reaches the car.
 
-**Windows, `nbt-wireless.bat`:**
+**Windows, `nbt-wireless.bat`** (for the experimental window see [its page](WINDOW.md#something-does-not-work)):
 
 | What you see | What to do |
 |---|---|

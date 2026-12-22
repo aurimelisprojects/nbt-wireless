@@ -2,7 +2,7 @@
 """install.py without a car: its commands run in a real shell, $P is a make-believe host program folder, PATH has only commands that the
 NBT has.   install_test.py [dash|ksh]   The connection breaks at every step (before it, after it, and with half of a file copied).
 
-The menu of the Windows zip (src/windows/menu.py) is tested here too; with RELEASE only when that zip has it, on Windows also its nbt-wireless.bat.
+The menu and the window of the Windows zips (src/windows/) are tested here too; with RELEASE only what that zip has, on Windows also its .bat files and the window's buttons.
 Once also the way a user does it: the program install.py, over SSH, to a small SSH server on this computer that accepts only what the NBT's
 old one can do. QUICK=1: without the broken connections. RELEASE=<unpacked zip>: tests that one's install.py and files.
 On Windows the shell is the dash that comes with Git, and file modes are not compared: Windows has none."""
@@ -41,7 +41,7 @@ for name, data, mode in (("slot", "b\n", 0o644), ("bt-own-addr", "66:77:88:99:AA
                          ("session-logs", "", 0o644), ("carplay/identity", big[:64], 0o600), ("logs/native.log", "x\n", 0o666), ("freeze-1212-153551/153551/state.txt", "x\n", 0o666)): write("%s/%s" % (SRC, name), data, mode)
 os.makedirs(SRC + "/logs.prev"); os.makedirs(SRC + "/empty-folder")
 BIN = T + "/bin"; os.makedirs(BIN)
-for c in () if WIN else "cat ls rm mv cp mkdir chmod tar date grep tail sleep".split(): os.symlink(shutil.which(c), os.path.join(BIN, c))
+for c in () if WIN else "cat ls rm mv cp mkdir chmod tar date grep tail sleep touch sed cksum".split(): os.symlink(shutil.which(c), os.path.join(BIN, c))
 
 
 def X(name, body): write(os.path.join(BIN, name), "#!/bin/bash\n" + body, 0o755)
@@ -60,7 +60,8 @@ def mode(p): return 0 if WIN else stat.S_IMODE(os.lstat(p).st_mode)
 
 
 class Fake:
-    """breaks: the number of the command, and how (before, after, half)"""
+    """breaks: the number of the command, and how (before, after, half). main: nbt-aacp's own installer works on it too, with its own commands"""
+    main = False
     def __init__(self, breaks=None, how="before", env=None):
         self.k, self.breaks, self.how, self.env = 0, breaks, how, env or {}
         self.r = tempfile.mkdtemp(dir=T).replace("\\", "/"); os.makedirs(self.r + os.path.dirname(D.P)); shutil.copytree(SRC, self.r + D.P, symlinks=True); os.makedirs(self.r + "/fs/ram3/nbt-wl")
@@ -68,7 +69,8 @@ class Fake:
         self.before = self.all()
     def f(self, p): return self.r + p
     def raw(self, cmd, data=None, timeout=0):
-        CMDS.add(cmd); self.k += 1; b = self.breaks == self.k
+        if not self.main: CMDS.add(cmd)
+        self.k += 1; self.code = 0; b = self.breaks == self.k
         if b and self.how == "before": raise Broken("connection")
         if b and self.how == "half" and data: data = data[:len(data) // 2]
         m = re.search(r"sh \S*wireless\.sh (start|stop|status)", cmd)
@@ -80,7 +82,10 @@ class Fake:
         else:
             c = cmd.replace("/var/opt", self.r + "/var/opt").replace("/fs/ram3", self.r + "/fs/ram3").replace("/usr/sbin/usb", self.r + "/usr/sbin/usb")
             if "/btlink - w" in c: c = "echo 'iphone=00:11:22:33:44:55 android=00:AA:AA:AA:AA:AA'; echo CODE=0"
-            out = subprocess.run(shell(c), input=data if data is not None else b"", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=dict(ENV, NBT=self.r, PP=D.P, HOME=self.r, **self.env)).stdout
+            if self.main:
+                if "$S/nbt_reset" in c: self.resets = getattr(self, "resets", 0) + 1; return b""
+                c = c.replace("'/opt/", "'%s/opt/" % self.r)
+            p = subprocess.run(shell(c), input=data if data is not None else b"", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=dict(ENV, NBT=self.r, PP=D.P, HOME=self.r, **self.env)); out, self.code = p.stdout, p.returncode
         if b: raise Broken("connection")
         return out
     def all(self):
@@ -204,8 +209,9 @@ class Server(paramiko.ServerInterface):
     def check_channel_exec_request(self, channel, command): threading.Thread(target=self.run, args=(channel, command.decode()), daemon=True).start(); return True
     def run(self, channel, command):
         data = b""
-        while (b := channel.recv(65536)): data += b
-        channel.sendall(self.nbt.raw(command, data)); channel.send_exit_status(0); channel.close()
+        while "$S/nbt_reset" not in command and (b := channel.recv(65536)): data += b      # the restart does not say that its input has ended
+        if "$S/nbt_reset" in command: time.sleep(0.3)                    # first the answer that the command was taken
+        channel.sendall(self.nbt.raw(command, data)); channel.send_exit_status(self.nbt.code); channel.close()
 def ssh(n, key=paramiko.RSAKey.generate(2048)):
     """an SSH server for the make-believe NBT n; its port"""
     l = socket.create_server(("127.0.0.1", 0))
@@ -279,6 +285,110 @@ if os.path.exists(MENU):
         r = subprocess.run([base + "/python/python.exe", "-c", "import sys, paramiko, cryptography, install; print(chr(10).join([sys.executable, *sys.path, paramiko.__file__, cryptography.__file__, install.__file__]))"], capture_output=True, env=dict(clean, PYTHONIOENCODING="utf-8"))
         OK("its Python takes modules only from the folder of the zip", r.returncode == 0 and r.stdout.count(b"\n") >= 8 and all(os.path.basename(T).encode() in x for x in r.stdout.strip().split(b"\n")))
         os.remove(base + "/python/python.exe"); k, t = bat(); OK("not unpacked: it says so", k == 1 and "Unpack the whole zip first" in t)
+
+WINDOW = os.path.join(RELEASE or os.path.join(ROOT, "src/windows"), "window.py")
+if os.path.exists(WINDOW):
+    print("== the window of the experimental Windows zip")
+    sys.path[:0] = [os.path.dirname(WINDOW), os.path.join(RELEASE or ROOT, "src/plugin")]; import window
+    os.environ.pop("NBT_PASSWORD", None); settle, D.Installer.settle = D.Installer.settle, lambda self: None
+    if hasattr(os, "startfile"): os.startfile = lambda p: None           # it opens the folder with the logs
+    def holding(): return {os.path.join(a, x) for a, _, c in os.walk(D.ROOT) for x in c if b"made up" in open(os.path.join(a, x), "rb").read()}
+    held = holding()                                                     # a comment in paramiko has these words too
+    n = Fake(); port = ssh(n); here = "127.0.0.1:%d" % port
+    def does(command, *answers, password="made up", address=None):
+        """what the window's thread does for a button: its result and everything it said; a question without an answer is an error"""
+        A = list(answers); t = []; r = window.work(command, address or here, password, lambda q: A.pop(0), t.append); OUT.extend(t); assert not A; return r, "\n".join(t)
+    r, t = does("connect", password="wrong"); OK("Connect, a wrong password", r == "password" and "refused the password" in t and "NBT_PASSWORD" not in os.environ)
+    r, t = does("connect"); OK("Connect: SSH works, nbt-aacp is there: offers only the patch, writes nothing", r == "patch" and "SSH works" in t and "nbt-aacp is installed" in t and "is installed too" not in t and n.all() == n.before and n.ours() == [])
+    r, t = does("check"); OK("Check", r == "good" and "IT CAN BE INSTALLED" in t and n.ours() == [])
+    r, t = does("install", ""); OK("Install, Cancel: nothing written", r == "bad" and "cancelled, nothing was changed" in t and D.RISK in t and n.ours() == [] and n.all() == n.before)
+    r, t = does("install", "yes"); OK("Install", r == "good" and "INSTALLED " + VER in t and n.ours() == INSTALLED)
+    r, t = does("connect"); OK("Connect: ours is installed too", r == "patch" and "nbt-wireless is installed too" in t)
+    r = [does("start"), does("enable", "YES"), does("status"), does("logs"), does("stop"), does("disable")]; OK("Start, Enable, Status, Save logs, Stop, Disable", all(x == "good" for x, _ in r) and "Automatic start: on" in r[2][1])
+    r, t = does("uninstall", ""); OK("Uninstall, No: nothing removed", r == "bad" and n.ours() == INSTALLED)
+    r, t = does("uninstall", "YES"); OK("Uninstall: everything byte for byte as before", r == "good" and "All files agree with the backup" in t and n.ours() == [] and n.all() == n.before)
+    s = socket.create_server(("127.0.0.1", 0)); free = "127.0.0.1:%d" % s.getsockname()[1]; s.close()
+    r, t = does("connect", address=free); OK("no connection: says so, with what to do", r == "bad" and "no connection to the NBT" in t and "Wait a minute" in t)
+    real = D.Installer.put; c = []
+    def cut(self, *a):
+        c.append(1)
+        if len(c) == 3: raise paramiko.SSHException("broken")
+        return real(self, *a)
+    D.Installer.put = cut; r, t = does("install", "yes"); D.Installer.put = real; OK("the connection breaks in the SSH library in the middle of Install: said, no traceback, nothing of ours in use", r == "bad" and "broken" in t and n.without_label() == n.before and "nbt-wireless" not in n.ours())
+    r = [does("install", "yes")[0], does("uninstall", "YES")[0]]; OK("... the same again: installed, and removed without a trace", r == ["good", "good"] and n.ours() == [] and n.all() == n.before)
+    import make_package
+    OK("the package of nbt-aacp is the one that src/plugin/make_package.py takes", window.OFFICIAL_ZIP == tuple(make_package.OFFICIAL_ZIP))
+    def fresh():
+        """an NBT without nbt-aacp, but with what its installer looks for"""
+        n = Fake(); n.main = True; shutil.rmtree(n.f(D.P)); write(n.f("/opt/mm/bin/NmeCmdLine"), "#!/bin/sh\n", 0o755); write(n.f("/opt/mm/lib/cinemo/cinemo_classes.xml"), "x"); n.before = n.all(); return n
+    n = fresh(); port = ssh(n); here = "127.0.0.1:%d" % port; get = window.download; FILE = os.environ.get("OFFICIAL", os.path.join(ROOT, "deps/official.zip")); kept = os.path.join(D.ROOT, "nbt-aacp", window.OFFICIAL_ZIP[0].rsplit("/", 1)[1])
+    r, t = does("connect"); OK("Connect, no nbt-aacp: offers Fresh, writes nothing", r == "fresh" and "is not installed: choose Fresh" in t and n.all() == n.before)
+    os.rename(n.f("/var/opt/hmi/data/rw"), n.f("/var/opt/hmi/data/x")); r, t = does("connect"); os.rename(n.f("/var/opt/hmi/data/x"), n.f("/var/opt/hmi/data/rw")); OK("Connect, something else than an NBT: refused", r == "bad" and "not an original NBT" in t)
+    had = os.path.exists(os.path.dirname(kept))                          # a package that was downloaded here for use: the test puts it aside
+    if had: os.rename(os.path.dirname(kept), os.path.dirname(kept) + ".test")
+    def no(*a, **k): raise OSError("no internet")
+    window.download = no; r, t = does("main"); OK("Fresh without the internet: says so, nothing kept or written", r == "bad" and "on the internet" in t and not os.path.exists(kept) and not os.path.exists(n.f(D.P)))
+    window.download = lambda url: b"something else"; r, t = does("main"); OK("Fresh, another file comes: refused, nothing kept or written", r == "bad" and "not the expected one" in t and not os.path.exists(kept) and not os.path.exists(n.f(D.P)))
+    if not os.path.exists(FILE): print("  --   Fresh with the real package: skipped, %s is missing" % FILE)
+    else:
+        window.download = lambda url: open(FILE, "rb").read(); r, t = does("main", password="wrong"); OK("Fresh, a wrong password: the file is kept, nothing written", r == "password" and os.path.exists(kept) and not os.path.exists(n.f(D.P)))
+        shutil.rmtree(os.path.dirname(kept)); r, t = does("download", address=free); OK("Download nbt-aacp: works without the car", r == "good" and os.path.exists(kept))
+        window.download = no; r, t = does("main", ""); OK("Fresh, Cancel: nothing written, no second download", r == "bad" and "cancelled" in t and not os.path.exists(n.f(D.P)))
+        r, t = does("main", "yes"); v = n.f(D.P + "/slot-a/version"); OK("Fresh: nbt-aacp's own installer installs it", r == "good" and os.path.exists(v) and read(v).strip().split("+")[0] == window.OFFICIAL and read(n.f(D.P + "/slot")).strip() == "a" and n.ours() == [])
+        r, t = does("connect"); OK("Connect after it: offers only the patch", r == "patch" and window.OFFICIAL in t)
+        r, t = does("restart", ""); k, u = does("restart", "YES"); OK("Restart: asks, then once", r == "bad" and k == "good" and n.resets == 1)
+        r, t = does("check"); OK("then Check wants the car's Bluetooth address, which nbt-aacp saves by itself", r == "bad" and "Bluetooth address" in t and "good    host program (valinet/nbt-aacp): slot A, " + window.OFFICIAL in t)
+        write(n.f(D.P + "/bt-own-addr"), "66:77:88:99:AA:BB\n"); write(n.f(D.P + "/slot-a/proven"), ""); n.before = n.all(); r = [does("check")[0], does("install", "yes")[0], does("start")[0]]; OK("... and then the patch goes on it: Check, Install, Start", r == ["good"] * 3 and n.ours() == INSTALLED and "-W" in read(v))
+        r, t = does("main"); OK("Fresh again while ours runs: refused", r == "bad" and "first Stop" in t); does("stop")
+        q = []; window.work("main", here, "made up", lambda x: q.append(x) or "", OUT.append); OK("Fresh over an installed one: says so first", len(q) == 1 and q[0].startswith("nbt-aacp is already installed (" + read(v).strip()))
+        r = does("uninstall", "YES")[0]; OK("Uninstall leaves nbt-aacp as it was", r == "good" and n.ours() == [] and n.all() == n.before)
+    window.download = get; n = Fake(); port = ssh(n); here = "127.0.0.1:%d" % port
+    if WIN and RELEASE:                                                  # the real window, its buttons pressed by the test
+        w = window.Window(here); shown = lambda: w.text.get("1.0", "end"); asked = []; w.root.update()
+        def press(c, s=90):
+            w.buttons[c].invoke(); end = time.time() + s
+            while w.busy and time.time() < end: w.root.update(); time.sleep(.01)
+            return w.say.get()
+        def on(): return sorted(c for c, b in w.buttons.items() if not b.instate(["disabled"]))
+        def choice(): return [not b.instate(["disabled"]) for b in w.kinds]
+        only = ["connect", "download"]; OK("at first only Connect and Download can be pressed, and nothing is chosen", on() == only and choice() == [False, False] and w.kind.get() == "")
+        OK("without a password: asks for it", "First type the root password" in press("connect"))
+        w.password.set("wrong"); OK("a wrong password: says so, nothing more can be pressed", "refused the password" in press("connect") and on() == only)
+        w.password.set("made up"); OK("Connect: SSH works, only the patch is chosen, everything can be pressed", "1 Check" in press("connect") and w.kind.get() == "patch" and choice() == [True, True] and len(on()) == len(w.buttons) and "SSH works" in shown())
+        w.kind.set("fresh"); w.choose(); w.root.update(); a = w.first.winfo_manager(); w.kind.set("patch"); w.choose(); w.root.update(); OK("Fresh shows its two buttons, the patch hides them", a and not w.first.winfo_manager())
+        w.address.set("127.0.0.1:1"); a = on(); w.address.set(here); OK("another address: first Connect again", a == only and on() == only); press("connect")
+        OK("Check: Install is the next step", "Next: 2 Install" in press("check") and "IT CAN BE INSTALLED" in shown() and str(w.buttons["install"].cget("style")) == "Next.TButton")
+        def typed(text, button):
+            """answers the real question with the risks, once it is open"""
+            def now():
+                d = [x for x in w.root.winfo_children() if x.winfo_class() == "Toplevel"]
+                if not d: w.root.after(200, now); return
+                d = d[0]; every = [d]
+                for x in every: every += x.winfo_children()
+                e = [x for x in every if x.winfo_class() == "TEntry"][0]; b = {x.cget("text"): x for x in every if x.winfo_class() == "TButton"}
+                asked.append(" ".join(x.cget("text") for x in every if x.winfo_class() == "TLabel")); e.insert(0, text); asked.append(b["Install"].instate(["disabled"])); b[button].invoke()
+                if button == "Install" and asked[-1]: d.destroy()
+            w.root.after(700, now)
+        typed("y", "Install"); OK("Install, y instead of yes: its button stays off, nothing written", "Not done" in press("install") and asked[-1] is True and "There is no warranty" in asked[-2] and n.ours() == [])
+        typed("yes", "Install"); OK("Install, yes typed: installed", "Installed. Next: 3 Start" in press("install") and asked[-1] is False and n.ours() == INSTALLED)
+        w.yes_or_no = lambda t: asked.append(t) or True
+        OK("Start, Enable, Status, Uninstall", "Without Enable" in press("start") and "Done." in press("enable") and "automatic start" in asked[-1] and "Type YES" not in asked[-1] and press("status") == "" and "Automatic start: on" in shown() and "Removed" in press("uninstall") and n.ours() == [] and n.all() == n.before)
+        w.copy(); OK("Copy text: without the password and whole addresses", "All files agree" in w.root.clipboard_get() and "made up" not in w.root.clipboard_get() and not re.search(r"(?:[0-9A-Fa-f]{2}:){5}", w.root.clipboard_get()))
+        if os.path.exists(FILE):
+            del w.yes_or_no; window.download = lambda url: open(FILE, "rb").read(); m = fresh(); w.address.set("127.0.0.1:%d" % ssh(m)); w.password.set("made up")
+            OK("Connect to an NBT without nbt-aacp: Fresh is chosen, A is next", "A Main program" in press("connect") and w.kind.get() == "fresh" and w.first.winfo_manager())
+            for text, button in (("", "Cancel"), ("yes", "Cancel"), ("y", "Install")): typed(text, button); a = press("main"); OK("A, \"%s\" typed and %s pressed: nothing written" % (text, button), "Not done" in a and "by valinet and others" in asked[-2] and not os.path.exists(m.f(D.P)))
+            typed("yes", "Install"); OK("A, yes typed and Install pressed: installed, B is next", "Next: B Restart" in press("main") and os.path.exists(m.f(D.P + "/slot-a/version")))
+            window.download = get
+        OUT.append(shown()); w.close()
+    shutil.rmtree(os.path.dirname(kept), ignore_errors=True)
+    if had: os.rename(os.path.dirname(kept) + ".test", os.path.dirname(kept))
+    OK("the password is in no file and in nothing that was shown", not any("made up" in x for x in OUT) and holding() == held); D.Installer.settle = settle
+    if WIN and RELEASE:                                                  # nbt-wireless-window.bat
+        base = T + "/ąč (2) & ž"; shutil.copytree(RELEASE, base); clean = {k: os.environ[k] for k in ("SYSTEMROOT", "COMSPEC", "TEMP", "TMP", "PATHEXT") if k in os.environ}; clean["PATH"] = os.path.join(os.environ["SYSTEMROOT"], "System32")
+        r = subprocess.run([base + "/python/python.exe", "-c", "import sys, tkinter, _tkinter; print(chr(10).join([*sys.path, tkinter.__file__, _tkinter.__file__]))"], capture_output=True, env=dict(clean, PYTHONIOENCODING="utf-8"))
+        OK("the window's library comes only from the folder of the zip", r.returncode == 0 and r.stdout.count(b"\n") >= 7 and all(os.path.basename(T).encode() in x for x in r.stdout.strip().split(b"\n")))
+        os.remove(base + "/window.py"); r = subprocess.run([base.replace("/", "\\") + "\\nbt-wireless-window.bat"], input=b"", capture_output=True, env=clean, cwd=os.environ["SYSTEMROOT"]); OK("nbt-wireless-window.bat, not unpacked: it says so", r.returncode == 1 and b"Unpack the whole zip first" in r.stdout)
 
 if not os.environ.get("QUICK"): print("== the connection breaks at every step")
 def breaks(txt, prepare, action):
