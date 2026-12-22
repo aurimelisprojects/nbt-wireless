@@ -37,14 +37,15 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 
 | Step | What to do |
 |---|---|
-| **1. The main program** | Install **nbt-aacp** by valinet, [version 2026.12.14.48](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d), as [its README](https://github.com/valinet/nbt-aacp#install) says. Windows: the `….exe`; macOS, Linux: the `…-python.zip` |
+| **1. The main program** | Install **nbt-aacp** by valinet, [version 2026.12.14.48 ↗](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d), as [its README ↗](https://github.com/valinet/nbt-aacp#install) says (↗ = valinet's page; come back here for step 2). Windows: the `….exe`; macOS, Linux: the `…-python.zip` |
 | **2. Check it** | CarPlay or Android Auto works **over the cable**, and iDrive shows the right version: hold <kbd>BACK</kbd>, <kbd>OPTION</kbd> → **Settings** → **About**, the slot "(in use)" begins with **`2026.12.14.48`**. Another version may work, but we have not tried it |
 | **3. The wireless patch** | Install **nbt-wireless**, this project: the `nbt-wireless-v….zip` from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest), see [Install](#install) |
 | **4. Check it** | CarPlay or Android Auto comes **without the cable**, and "About" shows [our mark](#check-the-result-in-idrive) |
 
 ## What you need
 
-- The **original NBT** (`HU_NBT`, iDrive 4). Not CIC, not NBT Evo, not EntryNav: [how to tell them apart](https://github.com/valinet/nbt-aacp#install).
+- The **original NBT** (iDrive 4). Not CIC, not NBT Evo, not EntryNav. **How to check:** <kbd>MENU</kbd> → Navigation → <kbd>OPTION</kbd> → at the bottom **Navigation system version**:
+  the map's name must contain **NEXT**, for example `Road Map EUROPE EAST NEXT 2025`. In coding tools the unit is called `HU_NBT`.
 - **SSH root access** to the NBT and an **ENET cable**, both explained in nbt-aacp's README.
 - The USB Wi-Fi adapter **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`. It goes into the USB port where the phone's cable was.
 - A computer with **Windows, macOS or Linux** and [Python](https://www.python.org/downloads/) 3.9 or newer.
