@@ -17,8 +17,10 @@ static usbd_instance g_cd;
 static volatile int g_have, g_gone;
 static struct usbd_device *g_dev;
 static struct usbd_pipe *g_in, *g_out;
-static struct usbd_urb *g_urb;
-static unsigned char *g_buf;
+/* usbd_io does not wait on a bulk pipe, with or without a function to call: every transfer has its own urb and buffer, and its end is
+ * told by done(). usbd_detach waits for ever for a transfer that never ends (it did so in a car, v2026.12.22-rc2). */
+struct xfer { struct usbd_urb *urb; unsigned char *buf; u32 status, got; int rc; volatile int busy; };
+static struct xfer g_cbw, g_csw;
 
 static void inserted(struct usbd_connection *c, usbd_instance *i)
 {
@@ -30,32 +32,54 @@ static void inserted(struct usbd_connection *c, usbd_instance *i)
 }
 static void removed(struct usbd_connection *c, usbd_instance *i) { (void)c; if (g_have && i->devno == g_cd.devno && i->path == g_cd.path) g_gone = 1; }
 
-static int move(struct usbd_pipe *p, u32 flags, unsigned len, u32 *got)
+static void done(struct usbd_urb *urb, struct usbd_pipe *pipe, void *arg)
 {
-    u32 st = 0;
+    struct xfer *x = arg;
+    (void)pipe;
+    x->rc = usbd_urb_status(urb, &x->status, &x->got);   /* 0, or an errno: it also tells a time limit (04000000) */
+    __sync_synchronize();
+    x->busy = 0;
+}
+static int ended(struct xfer *x, int ms) { for (; x->busy && ms > 0; ms -= 5) usleep(5000); return !x->busy; }
+static int start(struct xfer *x, struct usbd_pipe *p, u32 flags, unsigned len)
+{
     int rc;
-    *got = 0;
-    usbd_setup_bulk(g_urb, flags, g_buf, len);
-    rc = usbd_io(g_urb, p, 0, 0, SHORT_MS);   /* waits for the end */
-    usbd_urb_status(g_urb, &st, got);
-    if (rc) { say("cd: %s: %s (status %08x)\n", flags & URB_DIR_IN ? "read" : "write", strerror(rc), st); if (!g_gone) usbd_abort_pipe(p); }
+    x->status = x->got = 0; x->rc = 0;
+    x->busy = 1;
+    usbd_setup_bulk(x->urb, flags, x->buf, len);
+    rc = usbd_io(x->urb, p, done, x, SHORT_MS);
+    if (rc) { x->busy = 0; say("cd: %s: %s\n", flags & URB_DIR_IN ? "read" : "write", strerror(rc)); }
     return rc;
+}
+/* 0: ended well. A transfer that does not end is broken off, so that none is left behind */
+static int finish(struct xfer *x, struct usbd_pipe *p, const char *what)
+{
+    int i;
+    for (i = 0; i < (int)SHORT_MS + 500 && x->busy && !g_gone; i += 5) usleep(5000);
+    if (g_gone) ended(x, 500);   /* the NBT ends it itself when the disk goes */
+    if (x->busy) { usbd_abort_pipe(p); ended(x, 500); }
+    if (x->busy) { say("cd: %s: does not end\n", what); return 1; }
+    if (x->rc) { say("cd: %s: %s (status %08x)\n", what, strerror(x->rc), x->status); return 1; }
+    return 0;
 }
 static void command(const char *what, unsigned tag, const unsigned char cdb[6])
 {
-    u32 got, t;
+    unsigned char *b = g_cbw.buf;
+    u32 t;
     int i;
-    memset(g_buf, 0, 31);
-    memcpy(g_buf, "USBC", 4);
-    memcpy(g_buf + 4, &tag, 4);
-    g_buf[14] = 6;   /* no data, LUN 0, a command of 6 bytes */
-    memcpy(g_buf + 15, cdb, 6);
-    if (move(g_out, URB_DIR_OUT, 31, &got)) return;
+    if (g_cbw.busy || g_csw.busy) return;
+    memset(b, 0, 31);
+    memcpy(b, "USBC", 4);
+    memcpy(b + 4, &tag, 4);
+    b[14] = 6;   /* no data, LUN 0, a command of 6 bytes */
+    memcpy(b + 15, cdb, 6);
+    if (start(&g_cbw, g_out, URB_DIR_OUT, 31) || finish(&g_cbw, g_out, what)) return;
     for (i = 0; i < 2 && !g_gone; ++i) {   /* twice: the first answer may be the one the NBT's driver waits for */
-        if (move(g_in, URB_DIR_IN | URB_SHORT_XFER_OK, 512, &got)) return;
-        memcpy(&t, g_buf + 4, 4);
-        if (got == 13 && !memcmp(g_buf, "USBS", 4) && t == tag) { say("cd: %s: answer %u\n", what, g_buf[12]); return; }
-        say("cd: %s: %u bytes that are not its answer\n", what, got);
+        if (start(&g_csw, g_in, URB_DIR_IN | URB_SHORT_XFER_OK, 512) || finish(&g_csw, g_in, "its answer")) return;
+        b = g_csw.buf;
+        memcpy(&t, b + 4, 4);
+        if (g_csw.got == 13 && !memcmp(b, "USBS", 4) && t == tag) { say("cd: %s: answer %u\n", what, b[12]); return; }
+        say("cd: %s: %u bytes that are not its answer\n", what, g_csw.got);
     }
 }
 int cdmode_switch(void)
@@ -84,18 +108,20 @@ int cdmode_switch(void)
             else if (!g_out) rc = usbd_open_pipe(g_dev, e, &g_out);
             if (rc) { say("cd: endpoint %02x: %s\n", e[2], strerror(rc)); break; }
         }
-    g_urb = usbd_alloc_urb(0);
-    g_buf = usbd_alloc(512);
-    if (rc || !g_in || !g_out || !g_urb || !g_buf) say("cd: no way to send commands to it\n");
+    g_cbw.urb = usbd_alloc_urb(0); g_cbw.buf = usbd_alloc(512);
+    g_csw.urb = usbd_alloc_urb(0); g_csw.buf = usbd_alloc(512);
+    if (rc || !g_in || !g_out || !g_cbw.urb || !g_cbw.buf || !g_csw.urb || !g_csw.buf) say("cd: no way to send commands to it\n");
     else for (k = 0; k < 3 && !g_gone; ++k) {
         command("allow removal", 0x4e425430u + 2 * (unsigned)k, allow);
         if (!g_gone) command("eject", 0x4e425431u + 2 * (unsigned)k, eject);
         for (i = 0; i < 30 && !g_gone; ++i) usleep(100000);
     }
     say("cd: the disk is %s\n", g_gone ? "gone" : "still there");
+    if (g_cbw.busy || g_csw.busy) { say("cd: a transfer is left: the NBT cleans up after us\n"); return !g_gone; }   /* usbd_detach would never return */
     if (g_in) usbd_close_pipe(g_in);
     if (g_out) usbd_close_pipe(g_out);
     usbd_detach(g_dev);
     usbd_disconnect(conn);
+    say("cd: let go of it\n");
     return !g_gone;
 }

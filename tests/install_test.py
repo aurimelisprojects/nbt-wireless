@@ -45,6 +45,7 @@ for c in () if WIN else "cat ls rm mv cp mkdir chmod tar date grep tail sleep".s
 
 def X(name, body): write(os.path.join(BIN, name), "#!/bin/bash\n" + body, 0o755)
 X("uname", "echo 'QNX hu-intel 6.5.0 2013/07/12-16:53:36EDT x86pc x86'\n")
+X("sloginfo", "echo 'Time Sev Major Minor Args'\necho 'Dec 22 16:36:23    2    12     0 CLASS_EnumerateDevice: Get device descriptor failed 5'\nfor i in 1 2 3; do echo \"Dec 22 16:36:24    2    12     0 EHCI - Error on Bulk Transfer - Retrying transfer(count $i)\"; done\necho 'Dec 22 16:36:25    5     8     0 phone book: Jonas'\n")
 X("pidin", "[ \"$1\" = info ] && { echo 'CPU:X86 FreeMem:443Mb/1024Mb'; exit; }\necho '1 procnto'; [ -f $NBT/runs ] && echo \"77 sh $NBT$PP/nbt-wireless/wireless.sh run\"; exit 0\n")
 X("df", "echo \"/dev/${DISK:-sda0t178} 507888 50396 ${FREE:-457492} 10% /fs/sda1/\"\n")
 
@@ -192,6 +193,7 @@ OK("report: no CarPlay or Android Auto logs (names of contacts)", "Jonas" not in
 OK("report: the folder itself is no log", "Session . " not in t and "Session .. " not in t and "==== Session session-1.txt" in t)
 n.usb("2239:f004/02", "0bda:1a2b"); write(W + "/wifi.log", ""); write(W + "/switch.log", "== 12:00:01 try 1\ncd: the disk is still there\n"); f = d.report(); t = read(f)
 OK("report: an adapter that stayed a disk is named, with the log of the tries", "0bda:1a2b class 00   <- 0bda:1a2b, an adapter that is still a disk" in t and "nothing: 0bda:1a2b, an adapter" in t and "cd: the disk is still there" in t)
+OK("report: the NBT's USB service from the system log, repeats once, nothing of other programs", "CLASS_EnumerateDevice: Get device descriptor failed 5" in t and t.count("Retrying transfer") == 1 and "Jonas" not in t and "==== USB programs of the NBT" in t)
 OK("report: what was left in it is printed, not the password", not any(PW in x for x in OUT))
 d.uninstall()
 

@@ -478,6 +478,11 @@ class Installer:
                 + tuple(("Session " + x, H + "/logs/" + x) for x in sessions):
             b = get(q)
             if b: parts.append((t, "\n".join(b.splitlines()[-1500:])))
+        # what the NBT's own USB service says (12 is its number in the system log): did the adapter come back, and what went wrong
+        log = [re.sub(r"\s+", " ", x) for x in self.sh("sloginfo", ok=False).splitlines() if re.match(r"\w+ +\d+ +[\d:]+ +\d+ +12 ", x)]
+        log = [x for i, x in enumerate(log) if not i or re.sub(r"count \d+", "", x) != re.sub(r"count \d+", "", log[i - 1])]
+        parts.append(("USB service of the NBT", "\n".join(log[-300:]) or "nothing in the system log"))
+        parts.append(("USB programs of the NBT", self.sh("pidin -p io-usb; pidin -p devb-umass", ok=False) or "?"))
         parts.append(("System", self.sh("date; pidin info; df -k /fs/ram3 %s" % P, ok=False)))
         parts.append(("Crash files in /var/dump (names only)", self.sh("ls -lt /var/dump 2>/dev/null", ok=False) or "none"))
         up = how_far(wifi, ctl); mode = "on" if self.there(DEBUG) else "off"

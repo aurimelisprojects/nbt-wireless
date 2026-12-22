@@ -16,6 +16,7 @@ sed
 sh
 slay
 sleep
+sloginfo
 tail
 tar
 touch

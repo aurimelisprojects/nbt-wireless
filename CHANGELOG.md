@@ -1,6 +1,6 @@
 # Changelog
 
-## v2026.12.22-rc2
+## v2026.12.22-rc3
 
 **A test version, for the TP-Link Archer TX10UB Nano. Its driver was never run with a real adapter yet, in a car or anywhere else: it may not
 work at all, and what it does on your head unit is at your own risk.** For daily use take the
@@ -16,7 +16,17 @@ How to try it (the README in the zip has the details):
    [Car reports](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports). Look through it first.
 4. To go back, `stop`, then `install` from the folder of the latest release, or `python3 install.py uninstall`, which removes everything of ours.
 
-What changed since v2026.12.22-rc1:
+What changed since v2026.12.22-rc2, which was tried in a car: the disk was ejected, but no Wi-Fi adapter came in its place.
+
+- The program that ejects the disk hung afterwards and held on to it until it was ended from outside after 45 seconds: a read of its own was
+  never finished, and the NBT's USB library waits for that for ever. It now ends every transfer, sees when one ran out of time, and lets go of
+  the disk at once.
+- **This alone does not make the adapter work.** In an emulator the NBT's own USB service, `io-usb`, refuses a device with this adapter's
+  published USB descriptors: its Bluetooth part has endpoints with a packet size of zero, which is normal for Bluetooth, and `io-usb` then drops
+  the whole device, Wi-Fi included. Its message in the system log is `Endpoint has wMaxPacketSize of zero`.
+- `install.py report` also holds what the NBT's own USB service wrote in the system log, and whether its driver for disks runs.
+
+What changed in v2026.12.22-rc2 since v2026.12.22-rc1:
 
 - **The TX10UB Nano is switched from disk to Wi-Fi.** The first try in a car showed that the NBT does not see a Wi-Fi adapter but a disk with drivers
   for Windows, `0bda:1a2b`: the adapter becomes `3625:010b` only when that disk is ejected, which Windows does by itself and the NBT does not. So the

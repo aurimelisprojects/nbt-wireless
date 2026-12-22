@@ -215,8 +215,11 @@ cdmode() {
   # the host program must not look at it as a phone, neither now nor when it comes back as an adapter
   conceal
   echo "== $(date +%T) try $CDTRY" >> $W/switch.log
+  pidin -p devb-umass ar >> $W/switch.log 2>&1   # the NBT's own driver for that disk
   LD_LIBRARY_PATH=$LIBS $H/nbtwifi89 switch </dev/null >> $W/switch.log 2>&1 &
   cdwait $! 45
+  adapter && x=$ADAPTER || x="no adapter"
+  echo "$(date +%T) after nbtwifi89: $x" >> $W/switch.log
   if plugged "$CDMODE" && [ ! -f $W/stop ]; then
     ls $UMASS >> $W/switch.log 2>&1
     for x in $UMASS/*cd*; do
