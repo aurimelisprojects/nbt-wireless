@@ -11,7 +11,7 @@ Errors on your computer, before anything reaches the car. How to open the termin
 | What you see | What to do |
 |---|---|
 | Windows: there is no "Open in Terminal" | Open the folder where `install.py` is, click its address bar, type `cmd` and press Enter |
-| Windows: `py` "is not recognized" | Install [Python](https://www.python.org/downloads/) from python.org, then close the terminal and open a new one |
+| Windows: `py` "is not recognized" | Python is not installed: Windows does not have it by itself. Install it from [python.org ↗](https://www.python.org/downloads/), close the terminal and open a new one. `py --version` must answer `Python 3.…` |
 | Windows: `python3` does not work | Write `py` instead of `python3` in every command |
 | "No such file or directory" with `install.py` or `requirements.txt` | The terminal is in another folder, or the zip is not unpacked. Unpack it, and open the terminal in the folder where `install.py` is |
 | "paramiko is missing" | Windows: `py -m pip install -r requirements.txt`. macOS, Linux: `. .venv/bin/activate` first, in every new terminal; if there is no `.venv` yet, the whole line from [Install](../README.md#install) |

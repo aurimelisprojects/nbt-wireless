@@ -50,7 +50,10 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
   the map's name must contain **NEXT**, for example `Road Map EUROPE EAST NEXT 2025`. In coding tools the unit is called `HU_NBT`.
 - **SSH root access** to the NBT and an **ENET cable**, both explained in nbt-aacp's README.
 - The USB Wi-Fi adapter **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`. It goes into the USB port where the phone's cable was.
-- A computer with **Windows, macOS or Linux** and [Python ↗](https://www.python.org/downloads/) 3.9 or newer.
+- A computer with **Windows, macOS or Linux**.
+- **Python 3.9 or newer on that computer.** It is free, and our installer does not run without it. **Windows does not have it by itself:**
+  1. Download it from [python.org ↗](https://www.python.org/downloads/) (the big "Download" button) and install it.
+  2. Check it: open a **new** terminal (Start menu, type `cmd`, Enter) and type `py --version`. It must answer `Python 3.…` (the first time it may download something for a while). On macOS and Linux type `python3 --version`.
 - Your **phone paired** with the car over Bluetooth, and **"Maintain Bluetooth" off** in nbt-aacp's settings in iDrive (then restart the NBT and wait a minute).
 - Perhaps the coding **`BTAS_IAP` = `aktiv`** in `HU_NBT`, with BimmerCode (expert mode) or E-Sys. Signs that it is off: the phone is on Bluetooth but wireless never starts, and iDrive shows no cover art
   when music plays from an iPhone over Bluetooth ([more about it](docs/DETAILS.md#the-coding-btas_iap)).
