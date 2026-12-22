@@ -14,7 +14,7 @@ python3 tools/get_deps.py       # --tests: without the compiler for the car
 tests/programs.sh               # Bluetooth and Wi-Fi programs, with sanitizers                   seconds
 tests/usb_list.sh               # does the host program see the right phone in the right USB list   seconds
 python3 tests/commands.py       # do the scripts use only commands the NBT has                      seconds
-tests/run.sh                    # the controller: 69 situations in dash and in ksh (138 runs)       about 10 min
+tests/run.sh                    # the controller: 70 situations in dash and in ksh (140 runs)       about 10 min
 python3 tests/touchpad.py       # the touch pad program against a make-believe DSI library          15 s
 python3 tests/langas.py         # the connecting animation against a make-believe decoder (ffmpeg)  about 1.5 min
 tests/selftest.sh               # do those tests notice damage done on purpose                      minutes

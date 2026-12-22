@@ -3,7 +3,8 @@
 # --wireless by itself.
 #
 #   wireless.sh start | stop | status
-#   ("run" is the program itself; "auto" is called at boot from cluster-trace.sh, see armed below)
+#   ("run" is the program itself; "auto" is called at boot from cluster-trace.sh, see armed below;
+#   "host" says whether the host program is the version this was made for: 0 yes, 1 no)
 #
 # Beside it: conf (PHONE CAR SSID PASS CHANNEL, optional STATE ANDROID ANYPHONE), nbtwifi,
 # rtw8821a_fw.bin, btlink, bmw_iap.sh, shim/libusbdi.so.2.
@@ -61,6 +62,10 @@ Z=$H/logs
 # on the disk: events.txt, every line of say at once (survives a sudden restart), and the full logs
 # of the last KEEP sessions
 KEEP=20
+# the only version of the host program that this works with (install.py has the same). A later one looks
+# for phones in another way and has wireless CarPlay of its own, for the same adapter: with any other
+# version nothing of ours starts
+HOST=2026.12.14.48
 
 say() {
   l="$(date +%T) $*"
@@ -77,6 +82,23 @@ has() {
   done < $1
   return 1
 } 2>/dev/null
+
+# the version of the host program that runs: 0 ours, 1 another ($HV says which). Its loader writes the
+# slot it took to nbt-aa-slot-info; "slot" is only the one that was chosen
+host() {
+  s=
+  if [ -f $R/nbt-aa-slot-info ]; then
+    while read l; do
+      case "$l" in running=[ab]) s=${l#running=} ;; esac
+    done < $R/nbt-aa-slot-info
+  fi
+  [ -n "$s" ] || s=$(pid_of ${H%/*}/slot)
+  case "$s" in A) s=a ;; B) s=b ;; esac
+  HV=$(pid_of ${H%/*}/slot-$s/version)
+  case "$HV" in ${HOST}|${HOST}[-+]*) return 0 ;; esac
+  HV="NOT STARTED: nbt-wireless works only with nbt-aacp $HOST, this is ${HV:-an unknown version}"
+  return 1
+}
 
 pid_of() {
   x=
@@ -1596,15 +1618,25 @@ bye() {
 }
 
 case $1 in
-  run) run ;;
+  host)
+    host && exit 0
+    echo "$HV"
+    exit 1
+    ;;
+  run)
+    host || { echo "$HV"; exit 1; }
+    run
+    ;;
   start)
     trap "" 1
+    host || { echo "$HV"; exit 1; }
     sh $H/wireless.sh run </dev/null >/dev/null 2>&1 &
     sleep 1
     echo "started"
     ;;
   auto)
     trap "" 1
+    host || { echo "$HV"; exit 1; }
     old=$(pid_of $W/pid)
     is "$old" wireless.sh && exit 0   # boot.sh also runs when only the CarPlay programs restart
     n=$(count)
@@ -1633,9 +1665,10 @@ case $1 in
   status)
     P=$(pid_of $W/pid)
     is "$P" wireless.sh && echo "running ($P)" || echo "not running"
+    host || echo "$HV"
     echo "unfinished starts: $(count)"
     cat $H/gave-up 2>/dev/null
     cat $W/log 2>/dev/null | tail -12
     ;;
-  *) echo "wireless.sh start|stop|status|auto"; exit 2 ;;
+  *) echo "wireless.sh start|stop|status|auto|host"; exit 2 ;;
 esac

@@ -29,7 +29,7 @@ H, NEW, OLD, AUTO, RUN = P + "/nbt-wireless", P + "/nbt-wireless.new", P + "/nbt
 MARK = "# nbt-wireless-launcher"                      # how we know our own cluster-trace.sh
 SKIP = re.compile(r"^(logs|logs\.prev|freeze-.*|nbt-wireless|nbt-wireless\.new|nbt-wireless\.old|langas|langas\.new|langas\.old|langas\.naujas)$")   # neither backed up nor compared
 OURS = {"trace-cluster", "cluster-trace.sh", "cluster-trace.sh.n"}
-HOST = "48"                                           # the version of the host program that this was tested with
+HOST = "2026.12.14.48"                                # the only version of the host program that this works with; the same in wireless.sh, which looks at every start
 SSID = "nbt-wireless-"                               # and 4 random characters: a phone used in two cars must not mix them up
 # file here -> name in the NBT, mode
 FILES = [("src/controller/wireless.sh", "wireless.sh", "700"), ("src/controller/bmw_iap.sh", "bmw_iap.sh", "700"), ("build/btlink", "btlink", "700"),
@@ -60,6 +60,9 @@ There is no warranty: you do this at your own risk (see "Disclaimer" in README.m
 Install, set up and test it only while parked."""
 
 
+OTHER = "Nothing of ours starts with another version. Go back to that one, or remove nbt-wireless (uninstall)"
+
+
 class Problem(Exception): pass
 
 
@@ -85,6 +88,7 @@ def mark(v): return "W" + (v.split("-", 1)[1] if "-" in v else v.split(".", 1)[1
 OUR_PACKAGE = "+nbt-wireless"                                                                    # the end of our changed plugin's package version
 PKG = re.compile(r"\+nbt-?w[\w.-]*(?=\n|$)")                                                     # that end, also with our version in it, e.g. +nbtw.12.20.3
 LINE = 52                                                                                         # iDrive's "About" shows about 52 characters of "Slot A: … (in use)"
+def host_ok(v): return re.match(re.escape(HOST) + r"(?=[-+]|$)", v) is not None                 # as host() in wireless.sh
 def without_w(v): return re.sub(r"^([\d.]+)-W[\w.]+", r"\1", v)                        # 2026.12.14.48-W12203-be19… -> 2026.12.14.48-be19…
 def with_w(v, w): return re.sub(r"^([\d.]+\d)", r"\1-" + w, without_w(v), count=1)
 def plain(v): return PKG.sub(OUR_PACKAGE, without_w(v), count=1)                           # the version text as the installer wrote it
@@ -240,6 +244,14 @@ class Installer:
         self.out("  backup: %s (%d files, %.1f MB)" % (shown(d), len(files), len(data) / 1e6)); return d
 
     # --- commands ---
+    def host(self, slot):
+        return self.cat("%s/slot-%s/version" % (P, slot)).decode("utf-8", "replace").strip() if slot in ("a", "b") else ""
+    def right_host(self):
+        """the version chosen for the next restart, and the one that runs now: both must be the one we work with"""
+        m = re.search(r"^running=([ab])$", self.cat("/fs/ram3/nbt-aa-slot-info").decode("ascii", "replace"), re.M)
+        for s, t in ((m[1] if m else "", "runs"), (self.cat(P + "/slot").decode("ascii", "replace").strip().lower(), "is chosen for the next restart")):
+            v = self.host(s)
+            if not (m is None and t == "runs") and not host_ok(v): raise Problem("nbt-wireless works only with nbt-aacp %s, but %s %s (slot %s). %s" % (HOST, v or "an unknown version", t, s.upper() or "?", OTHER))
     def check(self):
         bad = []
         def line(what, good, txt="", needed=True):
@@ -247,10 +259,9 @@ class Installer:
             if not good and needed: bad.append(what)
         line("NBT system", "QNX" in (u := self.sh("uname -a")), u[:60])
         slot = self.cat(P + "/slot").decode("ascii", "replace").strip().lower(); boot = self.cat("%s/slot-%s/boot.sh" % (P, slot)).decode("utf-8", "replace") if slot in ("a", "b") else ""
-        ver = self.cat("%s/slot-%s/version" % (P, slot)).decode("utf-8", "replace").strip() if boot else ""
+        ver = self.host(slot) if boot else ""
         line("host program (valinet/nbt-aacp)", bool(boot), "slot %s, %s" % (slot.upper(), ver or "version unknown"))
-        have = re.match(r"^\d+\.\d+\.\d+\.(\d+)", ver)
-        line("host program is the tested version, %s" % HOST, bool(have) and have[1] == HOST, "" if have and have[1] == HOST else "not tried with this one", False)
+        line("host program is %s, the only version nbt-wireless works with" % HOST, host_ok(ver), "" if host_ok(ver) else "it is %s. %s" % (ver or "unknown", OTHER))
         line("its boot.sh can start us", "$P/trace-cluster" in boot and "sh $P/cluster-trace.sh" in boot)
         line("host program is not switched off", not self.there(P + "/disabled"))
         df = self.sh("df -k %s" % P, ok=False).split("\n")[-1].split(); free = int(df[3]) // 1024 if len(df) >= 5 and df[3].isdigit() else 0
@@ -341,7 +352,7 @@ class Installer:
 
     def start(self):
         if not self.intact(): raise Problem("not installed")
-        self.touchpad(); self.langas()
+        self.right_host(); self.touchpad(); self.langas()
         self.out(self.sh("sh %s/wireless.sh start" % H)); time.sleep(min(3, self.flush)); self.out(self.sh("sh %s/wireless.sh status" % H))
     def touchpad(self):
         """the iDrive Touch pad, as cluster-trace.sh starts it; one at a time (it checks that itself)"""
@@ -361,6 +372,7 @@ class Installer:
         v = self.intact(); self.place_free()
         if not v: raise Problem("not installed")
         if not self.there(RUN): raise Problem("the launcher is missing: install again")
+        self.right_host()
         if not re.search("iPhone connected|the phone answered", self.sh("cat /fs/ram3/nbt-wl/log /fs/ram3/nbt-wl/log.prev", ok=False)):
             self.out("NOTE: since the NBT was switched on, no phone has connected yet with the installed version. Better first: start")
         self.agree("Switch the automatic start on (%s)? It will start after every restart of the NBT." % v)

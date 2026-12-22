@@ -16,6 +16,8 @@ g "stale PID taken for our own" wireless.sh 's/^is() {$/is() { kill -0 "$1" 2>\/
 g "cable not noticed" wireless.sh 's/^wired() {$/wired() { return 1/' cable
 g "stop test: iPod program not brought back" bmw_iap.sh 's/exec .*\/bin\/on -d.*/exit 0 )/' stopping
 g "restart guard switched off" wireless.sh 's/\[ $n -ge 2 \]/[ $n -ge 99 ]/' reboots
+g "any version of the host program will do" wireless.sh 's/^host() {$/host() { return 0/' other_version
+g "the chosen slot taken for the one that runs" wireless.sh 's/nbt-aa-slot-info/nbt-aa-slot-gone/g' other_version
 g "counter not set back to 0" wireless.sh 's/^disarm() {$/disarm() { return/' guard
 g "farewell with a reason not recognised" wireless.sh 's/\*"station "\*" gone: "\*)$/"station "*" gone: "*)/; s/a=.{l#\*station }/a=${l#station }/' departures
 g "any device taken for the iPhone" wireless.sh 's/\*"the iPhone joined the Wi-Fi: station "\*)$/"station "*" joined")/; s/j=.{l##\*station }/a=${l#station }; j=${a%% *}/' other_device

@@ -81,7 +81,7 @@ def look(n, out):
     slot, have = installed(i)
     if not have: out("note    nbt-aacp, the main program, is not installed: choose Fresh. The patch alone does nothing without it"); return "fresh"
     out("good    nbt-aacp is installed: slot %s, %s" % (slot, have))
-    if not install.plain(have).startswith(OFFICIAL.split("-")[0]): out("note    we tried ours only with nbt-aacp %s. Fresh installs that one" % OFFICIAL)
+    if not install.host_ok(have): out("note    nbt-wireless works only with nbt-aacp %s, not with this version: the patch will refuse. Fresh installs that one, into the slot that is not in use" % install.HOST); return "fresh"
     if i.there(install.H): out("good    nbt-wireless is installed too" + (", and it runs" if i.running() else "") + ". The Update button puts this version in its place, all in one")
     out("If CarPlay or Android Auto works over the cable, only the patch is needed. If it does not work even over the cable, choose Fresh."); return "patch"
 

@@ -27,7 +27,7 @@ diagnostics stuck stuck_call stuck_no_help bt_silent stuck_returning knob_waitin
 aabt_ended aabt_late uncoded uncoded_android $SWITCH_T $HOLD_T"
 ALL="${*:-basic known_wifi vanishes cold cold_iphone cable android leaves breaks crashes bmw \
 ignition short_ignition no_key adapter no_adapter address t2u_v3 restart kill9 kill9_bmw bmw_recovery \
-stale_pid three_at_once second_bt guard reboots stopping $FOUND_T}"
+stale_pid three_at_once second_bt guard reboots other_version stopping $FOUND_T}"
 [ -x $HERE/build/ns ] || sh $HERE/build.sh ||
   { echo "BAD  the test program was not built"; exit 2; }
 X() { cat > "$1"; chmod +x "$1"; }
@@ -105,6 +105,11 @@ setup() {
     [ -n "$ch" ] || { echo "BAD: the damage changed nothing: $MUT"; exit 3; }
   fi
   printf 'PHONE=00:11:22:33:44:55\nCAR=66:77:88:99:AA:BB\nSSID="nbt-wireless test"\nPASS=secret1234\nCHANNEL=36\n' > $T/h/conf
+  mkdir -p $T/slot-a $T/slot-b   # the host program's folder: the slot that runs has the version we are made for
+  echo b > $T/slot
+  echo 2026.12.12.36-57b2bb5b > $T/slot-a/version
+  echo 2026.12.14.48-be19f03d > $T/slot-b/version
+  printf 'running=b\nselected=b\n' > $T/ram/nbt-aa-slot-info
   key 1 1
   echo state=stopped > $T/ram/nbt-aa-state
   touch $T/c/iphone
@@ -1330,6 +1335,52 @@ for sc in $ALL; do
       auto
       connected 1
       OK "counter set to 0: starts again" '[ "$(L "iPhone connected$")" = 1 ]'
+      finish
+      ;;
+    other_version)
+      setup
+      ns
+      sleep 2
+      # nothing at all: no program, no usb list of ours, no log, the start is not counted
+      quiet() { [ -z "$(P "wireless.sh run")" ] && [ ! -e $T/bin/usb ] && [ ! -d $T/ram/nbt-wl ] && [ ! -f $T/h/starts ]; }
+      for v in 2026.12.12.36-57b2bb5b 2026.12.28.61-96187d78 2026.12.28.61-W1223-96187d78 2026.12.14.480-96187d78 2027.12.14.48-96187d78 ""; do
+        echo "$v" > $T/slot-b/version
+        auto
+        k=$?
+        $SH $T/h/wireless.sh start > $T/c/start.txt
+        k="$k $?"
+        sleep 3
+        OK "version '$v': nothing starts, start says why" \
+          '[ "$k" = "1 1" ] && quiet && grep -q "works only with nbt-aacp 2026.12.14.48, this is ${v:-an unknown version}" $T/c/start.txt'
+      done
+      rm $T/slot-b/version
+      auto
+      sleep 3
+      OK "no version file: nothing starts" quiet
+      OK "status says why" '$SH $T/h/wireless.sh status | grep -q "NOT STARTED: .*an unknown version"'
+      # what runs counts, not what was chosen for the next restart
+      echo 2026.12.28.61-96187d78 > $T/slot-a/version
+      echo 2026.12.14.48-be19f03d > $T/slot-b/version
+      printf 'running=a\nselected=b\n' > $T/ram/nbt-aa-slot-info
+      auto
+      sleep 3
+      OK "another version runs, ours is only chosen: nothing starts" quiet
+      echo a > $T/slot
+      printf 'running=b\nselected=a\n' > $T/ram/nbt-aa-slot-info
+      for v in 2026.12.14.48 2026.12.14.48-W1223-be19f03d 2026.12.14.48-be19f03d+nbt-w.12.23; do
+        echo $v > $T/slot-b/version
+        OK "ours as '$v'" '$SH $T/h/wireless.sh host'
+      done
+      auto
+      connected 1
+      OK "ours runs, another is chosen: works as always" '[ "$(L "iPhone connected$")" = 1 ]'
+      $SH $T/h/wireless.sh stop > /dev/null
+      rm $T/ram/nbt-aa-slot-info
+      auto
+      sleep 3
+      OK "nobody says what runs: the chosen one counts" '[ -z "$(P "wireless.sh run")" ]'
+      printf B > $T/slot
+      OK "... also when it is written as B" '$SH $T/h/wireless.sh host'
       finish
       ;;
     stopping)

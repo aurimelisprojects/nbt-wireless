@@ -190,6 +190,15 @@ refuses("the folder is in RAM, not on the disk", lambda n: None, {"DISK": "blk/r
 refuses("the host program is switched off (disabled)", lambda n: w(n, "disabled", ""))
 refuses("no address of the car", lambda n: os.remove(n.f(D.P + "/bt-own-addr")), word="Maintain Bluetooth")
 refuses("a boot.sh that cannot start us", lambda n: [w(n, "slot-%s/boot.sh" % s, "#!/bin/sh\n") for s in "ab"])
+for v in ("2026.12.12.36-57b2bb5b\n", "2026.12.28.61-96187d78\n", "2026.12.14.480-96187d78\n", ""): refuses("another version of the host program (%s)" % (v.strip() or "none"), lambda n: w(n, "slot-b/version", v), word="the only version nbt-wireless works with: it is " + (v.strip() or "unknown"))
+OK("the same version in install.py and wireless.sh", "\nHOST=%s\n" % D.HOST in read(os.path.join(D.ROOT, "src/controller/wireless.sh")))
+n = Fake(); d = inst(n); d.install(); d.start(); d.enable(); d.stop(); INFO = n.f("/fs/ram3/nbt-aa-slot-info")
+write(n.f(D.P + "/slot-a/version"), "2026.12.28.61-96187d78\n"); n.before[D.P[1:] + "/slot-a/version"] = n.all()[D.P[1:] + "/slot-a/version"]
+for txt, run, chosen in (("the host program was updated", "a", "a"), ("another version is chosen, ours still runs", "b", "a"), ("another version still runs", "a", "b")):
+    write(INFO, "running=%s\nselected=%s\n" % (run, chosen)); write(n.f(D.P + "/slot"), chosen + "\n"); os.path.exists(n.f(D.AUTO)) and os.remove(n.f(D.AUTO)); e = [problem(f) or "" for f in (d.start, d.enable)]
+    OK(txt + ": neither started nor enabled, and it says why", all("works only with nbt-aacp " + D.HOST in x and "2026.12.28.61-96187d78" in x for x in e) and not os.path.exists(n.f(D.AUTO)) and not os.path.exists(n.r + "/runs"))
+write(n.f(D.P + "/slot"), "b\n"); write(INFO, "running=b\nselected=b\n"); d.start(); d.enable(); OK("back in the slot with ours: started and enabled", os.path.exists(n.f(D.AUTO)))
+write(n.f(D.P + "/slot"), "a\n"); write(INFO, "running=a\nselected=a\n"); d.disable(); d.status(); OK("with another version, disable, status and uninstall still work; uninstall leaves everything as before", d.uninstall() is not None and n.ours() == [] and n.all()[D.P[1:] + "/slot-b/version"] == n.before[D.P[1:] + "/slot-b/version"])
 def nophone(n): os.remove(n.f(D.P + "/bt-user"))
 n = Fake(); nophone(n); d = inst(n); d.anyphone = False; e = problem(d.install); OK("--own-only, but no phone is known", e and n.ours() == [] and "there is a phone that may connect" in e + " ".join(OUT[-30:]))
 n = Fake(env=None); nophone(n); a = n.all(); d = inst(n); d.install(); z = dict(l.split("=", 1) for l in read(n.f(D.H + "/conf")).splitlines())
@@ -317,6 +326,8 @@ if os.path.exists(WINDOW):
         A = list(answers); t = []; r = window.work(command, address or here, password, lambda q: A.pop(0), t.append); OUT.extend(t); assert not A; return r, "\n".join(t)
     r, t = does("connect", password="wrong"); OK("Connect, a wrong password", r == "password" and "refused the password" in t and "NBT_PASSWORD" not in os.environ)
     r, t = does("connect"); OK("Connect: SSH works, nbt-aacp is there: offers only the patch, writes nothing", r == "patch" and "SSH works" in t and "nbt-aacp is installed" in t and "is installed too" not in t and n.all() == n.before and n.ours() == [])
+    pv = n.f(D.P + "/slot-b/version"); v = read(pv); write(pv, "2026.12.28.61-96187d78\n"); r, t = does("connect"); k, u = does("check"); write(pv, v)
+    OK("Connect with another version of nbt-aacp: offers Fresh and says why; the patch refuses", r == "fresh" and "works only with nbt-aacp " + D.HOST in t and k == "bad" and "CANNOT BE INSTALLED" in u and n.ours() == [])
     r, t = does("check"); OK("Check", r == "good" and "IT CAN BE INSTALLED" in t and n.ours() == [])
     r, t = does("install", ""); OK("Install, Cancel: nothing written", r == "bad" and "cancelled, nothing was changed" in t and D.RISK in t and n.ours() == [] and n.all() == n.before)
     r, t = does("install", "yes"); OK("Install", r == "good" and "INSTALLED " + VER in t and n.ours() == INSTALLED)
@@ -431,7 +442,7 @@ if not os.environ.get("QUICK"):
         if os.environ.get("BREAKS", x[0]) == x[0]: breaks(*x)
 
 print("== the launcher and the commands")
-n = Fake(); inst(n).install(); write(n.f(D.H + "/wireless.sh"), 'echo "$1" >> %s/called\n' % n.r); subprocess.run([SH, n.f(D.RUN), "3600"], env=ENV if WIN else None); OK("cluster-trace.sh, run the way boot.sh does it, calls wireless.sh auto", read(n.r + "/called") == "auto\n")
+n = Fake(); inst(n).install(); write(n.f(D.H + "/wireless.sh"), 'echo "$1" >> %s/called\n' % n.r); subprocess.run([SH, n.f(D.RUN), "3600"], env=ENV if WIN else None); OK("cluster-trace.sh, run the way boot.sh does it, asks wireless.sh for the version, then calls auto", read(n.r + "/called") == "host\nauto\n")
 on = lambda: os.path.exists(n.f(D.H + "/touchpad/on"))
 OK("the touch pad is off in a new installation", not on()); d = inst(n); d.touch = True; d.install(); OK("install --touchpad: on", on())
 inst(n).install(); OK("an update without --touchpad keeps it on", on())
@@ -441,6 +452,8 @@ if not WIN:   # the launcher starts the touch pad only when it is on
 if not WIN:   # the animation: the launcher and start run it with its folder, not when it is switched off
     write(n.f(D.LA + "/langas"), "#!/bin/sh\necho $1 >> %s/la\n" % n.r, 0o700)
     subprocess.run([SH, n.f(D.RUN), "3600"]); time.sleep(.5); OK("the launcher starts the animation in langas/", read(n.r + "/la") == n.f(D.LA) + "\n")
+    keep = read(n.f(D.H + "/wireless.sh")); write(n.f(D.H + "/wireless.sh"), 'echo "$1" >> %s/called; exit 1\n' % n.r); write(n.r + "/called", ""); tp = read(n.r + "/tp"); subprocess.run([SH, n.f(D.RUN), "3600"]); time.sleep(.5)
+    OK("another version of the host program: the launcher starts nothing, neither the animation nor the touch pad", read(n.r + "/called") == "host\n" and read(n.r + "/la").count("\n") == 1 and read(n.r + "/tp") == tp and on()); write(n.f(D.H + "/wireless.sh"), keep)
     inst(n).langas(); time.sleep(.5); OK("start starts it too", read(n.r + "/la").count("\n") == 2)
     write(n.f(D.LOFF), ""); subprocess.run([SH, n.f(D.RUN), "3600"]); inst(n).langas(); time.sleep(.5); OK("... neither with langas/isjungta", read(n.r + "/la").count("\n") == 2)
     os.remove(n.f(D.LOFF))

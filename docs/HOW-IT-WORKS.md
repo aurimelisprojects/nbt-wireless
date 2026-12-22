@@ -107,4 +107,7 @@ Two things, both in RAM only: nothing of this is written to the disk, and all of
 
 - Only the RTL8821AU chip is built in (`src/wifi/rtw88/rtw8821au.c` lists further adapters with it; only `2357:011e` was tried in our car. `2357:011f`, the T2U V3, is looked for too: the controller tells `nbtwifi` which of the two it saw, in `NBTWIFI_ADAPTER`).
 - The channel is 36, with 802.11n. Whether and how 5 GHz may be used in a car differs from country to country.
-- If a later version of the host program drops the hook or the bridge board's USB ID, this stops working. A weekly job in this repository looks for that.
+- It works with one version of the host program only, 2026.12.14.48. `wireless.sh host` compares the version of the slot that runs with it, and with any
+  other nothing of ours starts: neither the controller nor the animation nor the touch pad program. `install.py` refuses to install, start or enable
+  there. Later versions of the host program look for phones in another way and bring wireless CarPlay of their own for the same Wi-Fi adapter. A weekly
+  job in this repository looks for changes in what we hold on to.
