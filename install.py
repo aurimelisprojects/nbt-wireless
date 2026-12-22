@@ -51,10 +51,10 @@ NONE = "00:00:00:00:00:00"                            # no iPhone is known: an a
 FLUSH = 12                                            # the qnx6 disk really writes every ~10 s, and the NBT has no "sync"
 MAC = re.compile(r"^(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
 RISK = """This installs programs that run as root on your car's head unit.
-It is experimental and was tried in one car only. A fault may restart the head unit,
-also while you drive, and could in the worst case leave it unusable.
+10+ users have confirmed that it works in their cars. Still, a fault may restart
+the head unit, also while you drive, and could in the worst case leave it unusable.
 There is no warranty: you do this at your own risk (see "Disclaimer" in README.md).
-Never install, set up or test it while driving."""
+Install, set up and test it only while parked."""
 
 
 class Problem(Exception): pass

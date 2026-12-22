@@ -1,5 +1,9 @@
 # nbt-wireless
 
+[![Downloads](https://img.shields.io/github/downloads/aurimelisprojects/nbt-wireless/total?label=downloads)](https://github.com/aurimelisprojects/nbt-wireless/releases)
+[![It works in my car](https://img.shields.io/badge/It_works_in_my_car-tell_us-2ea44f)](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports)
+[![It does not work](https://img.shields.io/badge/It_does_not_work-get_help-d73a49)](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems)
+
 **Wireless CarPlay and Android Auto on the original NBT (iDrive 4), running on the head unit itself.** It uses the car's
 own Bluetooth and a small 5 GHz USB Wi-Fi adapter. No bridge board, no dongle with its own system.
 
@@ -13,9 +17,9 @@ to its authors.
 adapter, also when this program is switched off.
 
 > [!WARNING]
-> Experimental, and tried in **one car only**. It runs as root on your car's head unit. A fault may restart the head unit,
-> also while you drive, and could in the worst case leave it unusable. You install it at your own risk, without any warranty: read the [disclaimer](#disclaimer).
-> Never install, set up or test it while driving.
+> **10+ users have confirmed that it works in their cars.** It is still a hobby project that runs as root on your car's head unit: a fault may
+> restart the head unit, also while you drive, and could in the worst case leave it unusable. You install it at your own risk, without any warranty: read the [disclaimer](#disclaimer).
+> Install, set up and test it only while parked.
 
 Unofficial. Not affiliated with the car's maker, Apple, Google or any other company named here.
 
@@ -85,6 +89,9 @@ Wait until CarPlay appears, and use it for a while. The automatic start is still
 
 The NBT's root password is asked for, or taken from the environment variable `NBT_PASSWORD`. If your NBT has another address or port:
 `--host 169.254.x.x --port 22`.
+
+**`the NBT refused the password`:** the NBT was reached, only the password was not right. Type it by hand: nothing shows while you type, and on
+Windows a password pasted with Ctrl+V may not arrive, without any sign of it.
 
 | Option of `install` | |
 |---|---|
@@ -199,8 +206,9 @@ installed, or better try without it first.
 
 | | |
 |---|---|
-| Tried in a car | One car: an F31 with the original NBT; Wi-Fi adapter TP-Link Archer T2U Nano (AC600, chip RTL8821AU); 5 GHz, channel 36; the host program nbt-aacp 2026.12.14.48 (commit `be19f03`) |
-| This version in that car | The programs of this version are byte for byte the ones installed in that car on 2026-12-20 and used since. They are installed there under the earlier version number v2026.12.20.2: only the version file differs |
+| Other cars | 10+ users have confirmed that it works in theirs. The details below are from our own car |
+| Our car | An F31 with the original NBT; Wi-Fi adapter TP-Link Archer T2U Nano (AC600, chip RTL8821AU); 5 GHz, channel 36; the host program nbt-aacp 2026.12.14.48 (commit `be19f03`) |
+| This version in our car | The programs of this version are byte for byte the ones installed in that car on 2026-12-20 and used since. They are installed there under the earlier version number v2026.12.20.2: only the version file differs |
 | Wireless CarPlay | on screen about 20–27 s after it was started, with the English connecting animation |
 | Wireless Android Auto | one Android phone (a Nothing Phone (1) with Android 15); a call to it was heard while CarPlay was playing |
 | Switching phones | without restarting the head unit: iPhone → Android about **20 s**, Android → iPhone about **22 s** (each measured once) |
