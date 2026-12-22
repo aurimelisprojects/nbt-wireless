@@ -1,6 +1,25 @@
 # Changelog
 
-## Unreleased
+## v2026.12.22-rc1
+
+**A test version, for the TP-Link Archer TX10UB Nano. Its driver was never run with a real adapter, in a car or anywhere else: it may not work
+at all, and what it does on your head unit is at your own risk.** For daily use take the
+[latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest) instead. This test version may be taken down again later.
+
+How to try it (the README in the zip has the details):
+
+1. If you have an Archer T2U Nano, begin with that one and the
+   [latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest), not with this version: then it is known that everything else
+   works in your car. (This version takes the T2U Nano too, but its Wi-Fi programs are newer than those of the release and were not tried in a car.)
+2. Install this version over it: `python3 install.py stop` and `install`, plug in the TX10UB Nano instead, then
+   `python3 install.py start --adapter-debug`. **Do not run `enable`**: then a restart of the NBT is enough to stop everything of ours.
+3. Wait two minutes, then `python3 install.py report`, also when it works, and attach the file `logs/report-<date>.txt` to a post in
+   [Problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems) or
+   [Car reports](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports). Look through it first.
+4. To go back, `stop`, then `install` from the folder of the latest release, or `python3 install.py uninstall`, which removes everything of ours. The
+   phone's cable works again as soon as the adapter is out and the NBT was restarted.
+
+What changed since v2026.12.20.3:
 
 - **The TP-Link Archer TX10UB Nano (`3625:010b`, chip RTL8851BU) is taken**, only this one adapter with that chip. It has a Wi-Fi program of its
   own, `nbtwifi89` (`nbtwifi89-aa` for Android Auto), with the Linux driver `rtw89` from Linux v6.18.70 and the firmware `rtw8851b_fw.bin`; the
