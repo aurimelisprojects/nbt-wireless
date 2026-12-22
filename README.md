@@ -57,7 +57,8 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 
 ## Install
 
-1. Unpack the `nbt-wireless-v….zip` from [Releases](https://github.com/aurimelisprojects/nbt-wireless/releases/latest) (not "Source code") and open a terminal in that folder (Windows: right-click, "Open in Terminal"). Once:
+1. Unpack the `nbt-wireless-v….zip` from [Releases](https://github.com/aurimelisprojects/nbt-wireless/releases/latest) (not "Source code") and open a terminal in the folder where `install.py` is.
+   Windows: right-click in the folder, "Open in Terminal"; if that is not in the menu (Windows 10), click the folder's address bar, type `cmd` and press Enter. Once:
 
    ```sh
    py -m pip install -r requirements.txt                                                # Windows
@@ -65,6 +66,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
    ```
 
    **On Windows write `py` instead of `python3`** below. On macOS and Linux, a new terminal needs `. .venv/bin/activate` again.
+   An error already here? See [The terminal does not let you](docs/TROUBLESHOOTING.md#the-terminal-does-not-let-you).
 
 2. Park. Connect the ENET cable, switch the ignition on (the battery well charged), unplug the phone's cable, plug in the adapter. Then:
 

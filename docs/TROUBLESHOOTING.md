@@ -4,6 +4,21 @@
 
 The *host program* below is [nbt-aacp](https://github.com/valinet/nbt-aacp).
 
+## The terminal does not let you
+
+Errors on your computer, before anything reaches the car. How to open the terminal: [Install](../README.md#install), step 1.
+
+| What you see | What to do |
+|---|---|
+| Windows: there is no "Open in Terminal" | Open the folder where `install.py` is, click its address bar, type `cmd` and press Enter |
+| Windows: `py` "is not recognized" | Install [Python](https://www.python.org/downloads/) from python.org, then close the terminal and open a new one |
+| Windows: `python3` does not work | Write `py` instead of `python3` in every command |
+| "No such file or directory" with `install.py` or `requirements.txt` | The terminal is in another folder, or the zip is not unpacked. Unpack it, and open the terminal in the folder where `install.py` is |
+| "paramiko is missing" | Windows: `py -m pip install -r requirements.txt`. macOS, Linux: `. .venv/bin/activate` first, in every new terminal; if there is no `.venv` yet, the whole line from [Install](../README.md#install) |
+| Nothing shows while you type the password | That is how it should be: type it to the end and press Enter |
+
+## The car part
+
 Connect the ENET cable, switch the ignition on and run (on Windows `py` instead of `python3`):
 
 ```sh
