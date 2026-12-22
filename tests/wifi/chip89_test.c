@@ -39,6 +39,7 @@ static void settings(void)
 int usbio_open(struct usbio_info *i)
 { static const u8 out[7] = { 5, 6, 7, 9, 10, 11, 12 }; memset(i, 0, sizeof(*i)); i->high_speed = 1; i->in = 0x84; memcpy(i->out, out, 7); i->n_out = 7; i->vendor = 0x3625; i->device = 0x010b; i->chip = USBIO_8851B; return 0; }
 void usbio_close(void) {}
+int cdmode_switch(void) { return 1; }   /* cdmode_test.c */
 int usbio_reg(int read, unsigned addr, void *buf, unsigned len)
 {
     static const u32 other[] = { 0xffffffff, 0, 4, 0x55, 0x8000, 0xaaaaaaaa, 0x55555555, 1 };

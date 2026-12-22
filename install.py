@@ -34,6 +34,7 @@ SSID = "nbt-wireless-"                               # and 4 random characters: 
 # USB IDs of the Wi-Fi adapters, vendor:product: the tables of the drivers (src/wifi/rtw88/rtw*u.c), one after another, and the TX10UB Nano (rtw89). tools/adapter_ids.py
 # reads this line and compares it with those tables; a new line: python3 tools/adapter_ids.py --list | tr '\n' ' '
 ADAPTERS = "0bda:0811 0bda:0820 0bda:0821 0bda:8822 0bda:0823 0bda:a811 0411:0242 0411:029b 04bb:0953 056e:4007 056e:400e 056e:400f 0846:9052 0e66:0023 2001:3314 2001:3318 2019:ab32 20f4:804b 2357:011e 2357:011f 2357:0120 3823:6249 7392:a811 7392:a812 7392:a813 7392:b611 0bda:8812 0bda:881a 0bda:881b 0bda:881c 0409:0408 0411:025d 04bb:0952 050d:1106 050d:1109 0586:3426 0789:016e 07b8:8812 0846:9051 0b05:17d2 0df6:0074 0e66:0022 1058:0632 13b1:003f 148f:9097 1740:0100 2001:330e 2001:3313 2001:3315 2001:3316 2019:ab30 20f4:805b 2357:0101 2357:0103 2357:010d 2357:010e 2357:010f 2357:0122 2604:0012 7392:a822 0bda:b812 0bda:b82c 0bda:2102 7392:b822 7392:c822 7392:d822 7392:e822 7392:f822 0bda:b81a 0b05:1841 0b05:184c 0b05:19aa 0b05:1870 0b05:1874 2001:331e 2001:331c 2001:331f 13b1:0043 13b1:0045 2357:012d 2357:0138 2357:0115 2357:012e 2357:0116 2357:0117 0846:9055 0e66:0025 04ca:8602 20f4:808a 20f4:805a 056e:4011 2c4e:0107 2c4e:010a 2001:3322 0bda:d723 7392:d611 3625:010b".split()
+CD_MODE = "0bda:1a2b"; CD_NOTE = "0bda:1a2b, an adapter that is still a disk with drivers for Windows: the controller switches it to Wi-Fi"   # wireless.sh, cdmode
 # file here -> name in the NBT, mode
 FILES = [("src/controller/wireless.sh", "wireless.sh", "700"), ("src/controller/bmw_iap.sh", "bmw_iap.sh", "700"), ("build/btlink", "btlink", "700"),
          ("build/nbtwifi", "nbtwifi", "700"), ("build/rtw8821a_fw.bin", "rtw8821a_fw.bin", "600"), ("build/rtw8812a_fw.bin", "rtw8812a_fw.bin", "600"),
@@ -347,7 +348,7 @@ class Installer:
         st = self.cat("/fs/ram3/nbt-aa-state").decode("utf-8", "replace"); m = re.search(r"state=(\S+)", st); line("host program runs", bool(m), m[1] if m else "", False)
         usb = self.sh(LIB + "/usr/sbin/usb", ok=False); dev = usb_devices(usb); found = [i for i, _ in dev if i in ADAPTERS]
         other = [i for i, c in dev if i not in ADAPTERS and not phone_id(i) and c != 9]      # not the phones of the next line, not hubs (class 9)
-        line("Wi-Fi adapter is plugged in", bool(found), ", ".join(found) or "none of the %d recognised ones" % len(ADAPTERS) + ("; other USB devices: " + ", ".join(other) if other else ""), False)
+        line("Wi-Fi adapter is plugged in", bool(found), ", ".join(found) or (CD_NOTE if CD_MODE in (i for i, _ in dev) else "") or "none of the %d recognised ones" % len(ADAPTERS) + ("; other USB devices: " + ", ".join(other) if other else ""), False)
         line("no phone on the cable", "0x05ac" not in usb and not re.search("0x18d1(?s:.*?)0x2d0[01]", usb), "", False)
         v = self.running(); line("our programs do not run", not v, "; ".join(x.strip()[:60] for x in v), False)
         line("nothing left of a broken off installation", not self.there(NEW) and not self.there(OLD), "install cleans it up", False)
@@ -451,7 +452,7 @@ class Installer:
         W, N = "/fs/ram3/nbt-wl", "/fs/ram3/nbt-aa-native"
         for p in [W + "/log", W + "/log.prev", W + "/wifi.log", W + "/wifi.prev", W + "/bt.log", W + "/aabt.log", "/fs/ram3/nbt-bmw/log", TLOG, H + "/gave-up", H + "/starts", H + "/version",
                   "/fs/ram3/nbt-aa-state", "/fs/ram3/nbt-aa-boot.log", LLOG, "/fs/ram3/nbt-aa-plugin.log", N + "/native.log", N + "/knob.log"] \
-                + self.sh("ls -t %s/carplay-*.log 2>/dev/null" % N, ok=False).split()[:2] + [H + "/logs/" + x for x in self.sh("ls %s/logs 2>/dev/null" % H, ok=False).split()]:
+                + self.sh("ls -t %s/carplay-*.log 2>/dev/null" % N, ok=False).split()[:2] + [H + "/logs/" + x for x in self.sh("ls %s/logs 2>/dev/null" % H, ok=False).split() if x not in (".", "..")]:
             b = self.cat(p)
             if b:
                 with open(os.path.join(d, re.sub(r'[<>:"|?*\\]', "_", "-".join(p.split("/")[-2:]))), "wb") as f: f.write(hide(b))
@@ -467,10 +468,12 @@ class Installer:
         get = lambda q: self.cat(q).decode("utf-8", "replace")
         wifi, ctl = get(W + "/wifi.log"), get(W + "/log")
         usb = self.sh(LIB + "/usr/sbin/usb", ok=False); dev = usb_devices(usb)
-        sessions = self.sh("ls -t %s/logs 2>/dev/null" % H, ok=False).split()[:2]
-        parts = [("Summary", None), ("USB devices", "\n".join("%s class %s%s" % (i, "?" if c is None else "%02x" % c, "   <- an adapter of the list" if i in ADAPTERS else "")
+        # the NBT's ls also lists "." and "..", and those are no logs; the two newest sessions beside events.txt
+        names = [x for x in self.sh("ls -t %s/logs 2>/dev/null" % H, ok=False).split() if re.match(r"(events|session-\d+)\.txt$", x)]
+        sessions = [x for x in names if x == "events.txt"] + [x for x in names if x != "events.txt"][:2]
+        parts = [("Summary", None), ("USB devices", "\n".join("%s class %s%s" % (i, "?" if c is None else "%02x" % c, "   <- an adapter of the list" if i in ADAPTERS else "   <- " + CD_NOTE if i == CD_MODE else "")
                                                              for i, c in dev) or "none")]
-        for t, q in (("Wi-Fi program", W + "/wifi.log"), ("Wi-Fi program, the run before", W + "/wifi.prev"), ("Controller", W + "/log"),
+        for t, q in (("Wi-Fi program", W + "/wifi.log"), ("Wi-Fi program, the run before", W + "/wifi.prev"), ("Switching the adapter from disk to Wi-Fi", W + "/switch.log"), ("Controller", W + "/log"),
                      ("Controller, before", W + "/log.prev"), ("Bluetooth link", W + "/bt.log"), ("Android Auto Bluetooth", W + "/aabt.log")) \
                 + tuple(("Session " + x, H + "/logs/" + x) for x in sessions):
             b = get(q)
@@ -482,7 +485,7 @@ class Installer:
              "adapter debug messages: %s" % mode, ""]
         for what, ok, det in up: s.append("[%s] %s%s" % ("x" if ok else " ", what, (": " + det) if det else ""))
         last = [w for w, ok, _ in up if ok]
-        s.append(""); s.append("It came as far as: %s" % (last[-1] if last else "nothing: the Wi-Fi program did not find the adapter"))
+        s.append(""); s.append("It came as far as: %s" % (last[-1] if last else "nothing: " + (CD_NOTE if CD_MODE in (i for i, _ in dev) else "the Wi-Fi program did not find the adapter")))
         parts[0] = ("Summary", "\n".join(s))
         text = "".join("==== %s ====\n%s\n\n" % (t, b.rstrip("\n")) for t, b in parts)
         text, n = scrub(text, secrets)

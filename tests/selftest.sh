@@ -22,8 +22,11 @@ g "any device taken for the iPhone" wireless.sh 's/\*"the iPhone joined the Wi-F
 g "ignition not looked at while connecting" wireless.sh 's/^ *may 1 || return 1$/:/' key_connecting
 g "Bluetooth channel not tried again" wireless.sh 's/\[ $nb -le 3 \] || return 1/return 1/' bt_failed
 g "the iPhone's priority after CarPlay dropped switched off" wireless.sh 's/^keeps() {$/keeps() { return 1/' cp_hold_back
+g "the adapter that is a disk is never switched" wireless.sh 's/ \&\& cdmode \&\& { last=; continue; }$//' adapter_cd
+g "the switching is tried for ever" wireless.sh 's/^  \[ $CDTRY -lt 3 \] || return 1$//' adapter_cd_stays
+g "the disk is shown to the host program as a phone" wireless.sh 's/^  conceal$//' adapter_cd
 g "vendor and product of two devices taken for the adapter" wireless.sh 's/^adapter() {$/adapter() { case "$USBS" in *0x2357*0x011e*) return 0;; esac; return 1/' adapter_split
-g "the stand-in for usb without the list of adapters" wireless.sh "s/^    echo \"ADS=' \$ADAPTERS '\"$/    echo \"ADS=' '\"/" adapter_other
+g "the stand-in for usb without the list of adapters" wireless.sh "s/^    echo \"ADS=' \$ADAPTERS \$CDMODE '\"$/    echo \"ADS=' '\"/" adapter_other
 g "the TX10UB Nano given the other Wi-Fi program" wireless.sh 's/3625:010b) WIFI=$H\/nbtwifi89 ;;//' adapter_89
 g "the Wi-Fi program not told which adapter" wireless.sh 's/ NBTWIFI_ADAPTER=$ADAPTER$//' basic
 wait; cat $R/[0-9]*; [ -f $R/bad ] && BAD=1; [ $BAD = 0 ] && echo "SELF-TEST GOOD" || { echo "SELF-TEST FAILED"; exit 1; }

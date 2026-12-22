@@ -100,7 +100,10 @@ Two things, both in RAM only: nothing of this is written to the disk, and all of
   run with a real adapter ([README](../README.md#wi-fi-adapters)).
 - A fifth chip, the RTL8851BU, is driven for one adapter only, the TP-Link Archer TX10UB Nano (`3625:010b`), by the programs `nbtwifi89` and
   `nbtwifi89-aa` with Linux's rtw89 driver (v6.18.70); the controller picks the program by the ID (`prog()` in `wireless.sh`). Never run with a real
-  adapter. Not known yet: how long the chip takes to start on the NBT (the controller waits 25 s for the Wi-Fi program), and whether the
-  adapter first shows itself as a CD with drivers for Windows, which would have to be switched over before it is a Wi-Fi adapter.
+  adapter. Not known yet: how long the chip takes to start on the NBT (the controller waits 25 s for the Wi-Fi program).
+- The TX10UB Nano is plugged in as a disk with drivers for Windows (`0bda:1a2b`, seen in a car) and becomes `3625:010b` when that disk is ejected.
+  The controller does it (`cdmode()` in `wireless.sh`): `nbtwifi89 switch` sends the disk ALLOW MEDIUM REMOVAL and START STOP UNIT (eject) over USB
+  (`src/wifi/src89/cdmode.c`), beside the NBT's own disk driver, which has it too; if it stays, the NBT's `eject-cd` is run on it. Three tries at
+  most, until it is pulled out or the ignition goes off. Not tried with a real adapter yet. The log is `/fs/ram3/nbt-wl/switch.log`.
 - The channel is 36, with 802.11n. With an adapter that has no 5 GHz it is channel 6 with 802.11g. Whether and how 5 GHz may be used in a car differs from country to country.
 - If a later version of the host program drops the hook or the bridge board's USB ID, this stops working. A weekly job in this repository looks for that.

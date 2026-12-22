@@ -12,6 +12,7 @@ link() { local l= f; for f in init def mem memp netif pbuf tcp tcp_in tcp_out ti
 usb() { $CC -std=gnu11 -D_GNU_SOURCE -D_DARWIN_C_SOURCE -g -O1 -w '-D_Static_assert(a,b)=' -I$W/src -I$W wifi/usb_test.c -lpthread -o $T/usb_test && $T/usb_test; }
 hci() { $CC $DEF $INC wifi/hci_test.c $W/src/compat.c -o $T/hci_test && $T/hci_test; }
 fw() { $CC $DEF $INC wifi/fw_test.c $W/src/compat.c -o $T/fw_test && $T/fw_test $T ../deps; }
+cdmode() { $CC -std=gnu11 -D_GNU_SOURCE -D_DARWIN_C_SOURCE -g -O1 -fsanitize=address,undefined -w '-D_Static_assert(a,b)=' wifi/cdmode_test.c -o $T/cdmode_test && $T/cdmode_test; }
 channel() { $CC $DEF $INC wifi/channel_test.c -o $T/channel_test && $T/channel_test; }
 # the TX10UB Nano's program as a whole (nbtwifi89: rtw89 driver, firmware, access point) with a make-believe adapter and phone, on 5 and on 2.4 GHz
 build89() { local s= f; mkdir -p $T/w89; for f in util efuse regd sar cam chan ser ps coex phy fw mac mac80211 core rtw8851b rtw8851b_table rtw8851b_rfk rtw8851b_rfk_table; do s="$s $W/rtw89/$f.c"; done
@@ -20,7 +21,7 @@ build89() { local s= f; mkdir -p $T/w89; for f in util efuse regd sar cam chan s
     CC=$CC F="$DEF -fno-sanitize=alignment -DNBT_RTW89 -DCONFIG_RTW89_DEBUGMSG -I$W/src89 -I$W/compat89 -I$W/compat -I$W/rtw89 -I$W/src" xargs -P ${JOBS:-6} -I{} sh -c '$CC $F {}' && $CC $DEF $T/w89/*.o -o $T/chip89_test; }
 chip89() { $T/chip89_test ../deps $1; }
 rm -rf $T/w89; build89 > $T/build89.txt 2>&1 & p_build89=$!
-for x in ap link usb hci fw channel; do $x > $T/$x.txt 2>&1 & eval "p_$x=$!"; done
+for x in ap link usb hci fw channel cdmode; do $x > $T/$x.txt 2>&1 & eval "p_$x=$!"; done
 
 # ---- does aabt give the NBT its IAP back exactly as Connectivity registers it
 echo "== aabt"; D="-Dmain=b_main -D__get_errno_ptr=s_errno -Dclock_gettime=s_clock"; for f in open write read delay alarm signal exit getenv; do D="$D -D$f=s_$f"; done
@@ -42,7 +43,7 @@ K ia 0 "iphone android " "both"; K ai 0 "android iphone " "both, the other way r
 K m 0 "other " "a Mac"; K n 0 "other " "the services are not known yet"; K iiam 0 "iphone iphone android other " "four"; K - 0 "" "nothing is connected"; K x 3 "" "Bluetooth does not answer"
 $T/sim_who i | grep -qx 'iphone=00:AB:22:33:44:55'; OK $? "the address in capitals"
 
-for x in ap link usb hci fw channel; do v=p_$x; wait ${!v}; r=$?; echo "== wifi: $x"; cat $T/$x.txt; OK $r "$x"; done
+for x in ap link usb hci fw channel cdmode; do v=p_$x; wait ${!v}; r=$?; echo "== wifi: $x"; cat $T/$x.txt; OK $r "$x"; done
 if wait $p_build89; then for c in 36 6; do chip89 $c > $T/chip89-$c.txt 2>&1 & eval "p_c$c=$!"; done
   for c in 36 6; do v=p_c$c; wait ${!v}; r=$?; echo "== wifi: the TX10UB Nano's program, channel $c"; grep -E '^( +ok|BAD|ALL|=|[0-9]+ BAD)|ERROR|runtime error' $T/chip89-$c.txt; OK $r "chip89, channel $c"; done
   python3 -c 'import sys; sys.path.insert(0, ".."); sys.dont_write_bytecode = True; import install; h = install.how_far(open(sys.argv[1], errors="replace").read(), ""); print("       ", *["%s: %s." % (w, d) for w, y, d in h if y]); sys.exit(0 if [y for w, y, d in h][1:4] == [True] * 3 else 1)' $T/chip89-36.txt

@@ -2,7 +2,7 @@
 # The USB list as a whole: a real list of an NBT -> our stand-in for "usb" -> the host program's own find_phone();
 # and the controller's own look at the list, adapter(), in dash and in ksh
 cd "$(dirname "$0")"; sh build.sh || exit 2; C=${CTL:-../src/controller/wireless.sh}; AL=$(sed -n 's/^ADAPTERS="\(.*\)"$/\1/p' $C); W=$(mktemp -d /tmp/usblist.XXXXXX); mkdir $W/u $W/bin; export LIST=$W/list; printf '#!/bin/sh\ncat $LIST\n' > $W/real; chmod +x $W/real
-{ echo '#!/bin/sh'; echo "ADS=' $AL '"; sed -n '/^  cat > $U\/usb.new/,/^X$/p' $C | sed '1d;$d' | sed -e "s#REALUSB#$W/real#g" -e "s#UDIR#$W/u#g"; } > $W/bin/usb; chmod +x $W/bin/usb   # as names() of wireless.sh writes it
+{ echo '#!/bin/sh'; echo "ADS=' $AL $(sed -n 's/^CDMODE=\([0-9a-f:]*\).*/\1/p' $C) '"; sed -n '/^  cat > $U\/usb.new/,/^X$/p' $C | sed '1d;$d' | sed -e "s#REALUSB#$W/real#g" -e "s#UDIR#$W/u#g"; } > $W/bin/usb; chmod +x $W/bin/usb   # as names() of wireless.sh writes it
 blk() { printf '\nDevice Address             : %s\nVendor                     : 0x%s (x)\nProduct                    : 0x%s (y)\nClass                      : 0x%s (z)\n' $1 $2 $3 $4; }
 BE() { sed -n '1,/^Protocol/p' usb-list.txt; }; BAD=0
 t() { # name, mode, expected, times; the list on stdin
@@ -33,12 +33,13 @@ for i in 0bda:0811 2357:0120 7392:b611; do v=${i%:*}; p=${i#*:}; { BE; blk 2 $v 
     { BE; blk 2 $v $p 00; blk 3 04e8 6860 00; } | t "$i+Android phone" "$m" "Android? 04e8:6860" 1; done; done
 { BE; blk 2 2357 010c 00; } | t "the same maker, another chip" "hide on" "Android? 2357:010c" 1
 { BE; blk 2 0bda 8153 00; } | t "Realtek, but a network adapter for a cable" "hide on" "Android? 0bda:8153" 1
+{ BE; blk 2 0bda 1a2b 00; } | t "an adapter that is still a disk, while it is switched" "hide" "nothing" 1
 { BE; blk 2 2357 010c 00; blk 3 0bda 011e 00; } | t "2357 on one device, 011e on the next" "hide on" "SEVERAL DEVICES" 1
 # the same in both shells, without the host program: the stand-in's list (with us alive) and the controller's own adapter()
 ls_() { BE; for d in $*; do blk ${d//:/ }; done; }   # devices as address:vendor:product:class
 hid() { rm -f $W/u/*; echo $$ > $W/u/hide; $s $W/bin/usb | cmp -s - $1; }   # is the stand-in's list the file $1?
 ad() { [ "$($s $W/ad.sh < $LIST)" = "$1" ]; }
-{ sed -n '/^ADAPTERS=/p' $C; sed -n "/^NL='\$/,/^}/{p;/^}/q;}" $C; echo 'USBS=$(cat); adapter && echo "yes $ADAPTER" || echo no'; } > $W/ad.sh
+{ sed -n '/^ADAPTERS=/p' $C; sed -n "/^NL='\$/,/^adapter() {/{p;/^adapter() {/q;}" $C; echo '  plugged "$ADAPTERS" && ADAPTER=$ui; }'; echo 'USBS=$(cat); adapter && echo "yes $ADAPTER" || echo no'; } > $W/ad.sh
 { BE; echo; } > $W/be; { ls_ 3:05ac:12a8:00 5:0781:5581:08; echo; } > $W/ph   # the empty line before the adapter's block stays
 { BE; printf '\nDevice Address             : 5\nVendor                     : 0x0781 (0x2357 Vendor 0x2357)\nProduct                    : 0x5581 (0x011e Product 0x011e)\n'; } > "$W/its numbers in another device's name"
 { BE; printf '\nDevice Address             : 2\nVendor                     : 0x0bda (x)\n'; blk 3 7392 0811 00; } > "$W/a device without a product, then the product"

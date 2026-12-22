@@ -16,7 +16,7 @@ tests/usb_list.sh               # does the host program see the right phone in t
 python3 tools/adapter_ids.py    # the same list of Wi-Fi adapters in the drivers and in our three places seconds
 python3 tests/adapter_ids_test.py  # that tool, on spoilt copies                                    seconds
 python3 tests/commands.py       # do the scripts use only commands the NBT has                      seconds
-tests/run.sh                    # the controller: 69 situations in dash and in ksh (138 runs)       about 10 min
+tests/run.sh                    # the controller: 75 situations in dash and in ksh (150 runs)       about 10 min
 python3 tests/touchpad.py       # the touch pad program against a make-believe DSI library          15 s
 python3 tests/langas.py         # the connecting animation against a make-believe decoder (ffmpeg)  about 1.5 min
 tests/selftest.sh               # do those tests notice damage done on purpose                      minutes

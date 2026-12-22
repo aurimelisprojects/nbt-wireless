@@ -45,6 +45,9 @@ USBNAME=/bin/usb
 # the USB Wi-Fi adapters that nbtwifi drives, vendor:product as "usb" shows them. On one line, the
 # only list here: the stand-in for "usb" below gets it too
 ADAPTERS="0bda:0811 0bda:0820 0bda:0821 0bda:8822 0bda:0823 0bda:a811 0411:0242 0411:029b 04bb:0953 056e:4007 056e:400e 056e:400f 0846:9052 0e66:0023 2001:3314 2001:3318 2019:ab32 20f4:804b 2357:011e 2357:011f 2357:0120 3823:6249 7392:a811 7392:a812 7392:a813 7392:b611 0bda:8812 0bda:881a 0bda:881b 0bda:881c 0409:0408 0411:025d 04bb:0952 050d:1106 050d:1109 0586:3426 0789:016e 07b8:8812 0846:9051 0b05:17d2 0df6:0074 0e66:0022 1058:0632 13b1:003f 148f:9097 1740:0100 2001:330e 2001:3313 2001:3315 2001:3316 2019:ab30 20f4:805b 2357:0101 2357:0103 2357:010d 2357:010e 2357:010f 2357:0122 2604:0012 7392:a822 0bda:b812 0bda:b82c 0bda:2102 7392:b822 7392:c822 7392:d822 7392:e822 7392:f822 0bda:b81a 0b05:1841 0b05:184c 0b05:19aa 0b05:1870 0b05:1874 2001:331e 2001:331c 2001:331f 13b1:0043 13b1:0045 2357:012d 2357:0138 2357:0115 2357:012e 2357:0116 2357:0117 0846:9055 0e66:0025 04ca:8602 20f4:808a 20f4:805a 056e:4011 2c4e:0107 2c4e:010a 2001:3322 0bda:d723 7392:d611 3625:010b"
+CDMODE=0bda:1a2b   # an adapter that is still a disk, see cdmode; the NBT's USB disks and its eject program
+UMASS=/dev/umass
+EJECT=/opt/sys/bin/eject-cd
 LIBS=/lib:/usr/lib:/opt/sys/lib:/opt/conn/lib
 TMPDIR=$R   # here-docs: the NBT has no writable /tmp; not exported, BMW's program must not inherit it
 STABLE=180   # seconds after which a start, or a session, counts as survived
@@ -177,9 +180,9 @@ usb_now() { USBS=$(LD_LIBRARY_PATH=$LIBS $REALUSB 2>/dev/null); }
 
 NL='
 '
-# one of ADAPTERS? Vendor and product must be of the same device: a device is what follows a
-# line "Device Address", up to the next one. ADAPTER: the one seen last, nbtwifi is told it
-adapter() {
+# is one of the devices $1 in the list? Vendor and product must be of the same device: a device is
+# what follows a line "Device Address", up to the next one. ui: the one found
+plugged() {
   ul=$NL$USBS
   while :; do
     case "$ul" in *"${NL}Device Address"*) ;; *) return 1 ;; esac
@@ -190,7 +193,63 @@ adapter() {
     ui=${ub%%[!0-9a-f]*}
     ub=${ub#*"${NL}Product "*0x}
     ui=$ui:${ub%%[!0-9a-f]*}
-    case " $ADAPTERS " in *" $ui "*) ADAPTER=$ui; return 0 ;; esac
+    case " $1 " in *" $ui "*) return 0 ;; esac
+  done
+}
+
+# one of ADAPTERS? ADAPTER: the one seen last, nbtwifi is told it
+adapter() {
+  plugged "$ADAPTERS" && ADAPTER=$ui
+}
+
+# The TX10UB Nano is plugged in as a disk with drivers for Windows (CDMODE, the same number for all
+# of Realtek's adapters that do this) and becomes a Wi-Fi adapter when that disk is ejected:
+# "nbtwifi89 switch", and if that did not do it, the NBT's own eject program with the NBT's own disk
+# driver. Three tries, again when it was pulled out. 0: something was done, look at the list again
+cdmode() {
+  plugged "$CDMODE" || { CDTRY=0; return 1; }
+  adapter && return 1
+  [ $CDTRY -lt 3 ] || return 1
+  CDTRY=$((CDTRY+1))
+  say "the adapter is a disk with drivers for Windows ($CDMODE): switching it to Wi-Fi (try $CDTRY)"
+  # the host program must not look at it as a phone, neither now nor when it comes back as an adapter
+  conceal
+  echo "== $(date +%T) try $CDTRY" >> $W/switch.log
+  LD_LIBRARY_PATH=$LIBS $H/nbtwifi89 switch </dev/null >> $W/switch.log 2>&1 &
+  cdwait $! 45
+  if plugged "$CDMODE" && [ ! -f $W/stop ]; then
+    ls $UMASS >> $W/switch.log 2>&1
+    for x in $UMASS/*cd*; do
+      case ${x##*/} in *t[0-9]*) continue ;; esac
+      [ -e $x ] || continue
+      echo "eject-cd $x" >> $W/switch.log
+      LD_LIBRARY_PATH=$LIBS $EJECT $x </dev/null >> $W/switch.log 2>&1 &
+      cdwait $! 15
+      break
+    done
+  fi
+  if adapter; then
+    say "the adapter is $ADAPTER now"
+  elif plugged "$CDMODE"; then
+    say "the adapter is still a disk"
+  else
+    say "the disk is gone, but no adapter of the list came"
+  fi
+  return 0
+}
+
+# waits for process $1, $2 s at most, then up to 10 s for the adapter
+cdwait() {
+  t=0
+  while alive $1; do
+    [ $t -lt $2 ] && [ ! -f $W/stop ] || { kill -9 $1 2>/dev/null; break; }
+    sleep 1
+    t=$((t+1))
+  done
+  t=0
+  while usb_now; ! adapter && [ $t -lt 5 ] && [ ! -f $W/stop ]; do
+    sleep 2
+    t=$((t+1))
   done
 }
 
@@ -656,7 +715,7 @@ X
   # the list of adapters is written by echo, not by sed: it is a long line
   {
     echo '#!/bin/sh'
-    echo "ADS=' $ADAPTERS '"
+    echo "ADS=' $ADAPTERS $CDMODE '"
     sed -e "s#REALUSB#$REALUSB#g" -e "s#UDIR#$U#g" $U/usb.new
   } > $U/usb.tmp && [ -s $U/usb.tmp ] && chmod 755 $U/usb.tmp && mv -f $U/usb.tmp $U/usb
   rm -f $U/usb.new
@@ -1262,12 +1321,15 @@ let_go() {
 } 2>/dev/null
 
 # what an earlier one of us left when it was killed
+conceal() {
+  [ -n "$HID" -a -f $U/hide ] && return
+  mkdir -p $U
+  names && echo $ME > $U/hide && HID=1
+}
+
 hide() {
   if adapter; then
-    [ -n "$HID" -a -f $U/hide ] || {
-      mkdir -p $U
-      names && echo $ME > $U/hide && HID=1
-    }
+    conceal
   elif [ -n "$HID" ]; then
     rm -f $U/hide
     HID=
@@ -1384,6 +1446,8 @@ run() {
   say "controller started${V:+ ($V)}"
   fails=0
   last=
+  CDTRY=0
+  rm -f $W/switch.log
   leftovers
   while [ ! -f $W/stop ]; do
     usb_now
@@ -1395,6 +1459,7 @@ run() {
       1)
         key=
         fails=0
+        CDTRY=0
         SKIP=
         GUEST=
         no_hold
@@ -1402,6 +1467,8 @@ run() {
         ;;
       *) key= ;;
     esac
+    # before the host program is asked: it may be busy with the disk, as if it were a phone
+    [ -n "$key" ] && ! wired && cdmode && { last=; continue; }
     if [ -z "$key" ]; then
       [ "$k" = "" ] && w="the ignition state is not known" || w="the ignition is off"
     elif ! has $R/nbt-aa-state state=waiting_for_phone; then

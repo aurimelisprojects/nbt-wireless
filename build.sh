@@ -74,7 +74,7 @@ wifi89() {   # wifi89 <output> <more compiler flags> <more lwIP files>: the same
   C="$CPU -fno-pic -w -DNBT_RTW89 -DCONFIG_RTW89_DEBUGMSG -Iqnx/include -Isrc89 -Icompat89 -Icompat -Irtw89 -Isrc $2"
   for f in util efuse regd sar cam chan ser ps coex phy fw mac mac80211 core rtw8851b rtw8851b_table rtw8851b_rfk rtw8851b_rfk_table; do
     echo rtw89/$f.c $o/$f.o; done > $o/list
-  for f in compat89 hci89_usb ops89 nbtwifi89; do echo src89/$f.c $o/$f.o; done >> $o/list
+  for f in compat89 hci89_usb ops89 cdmode nbtwifi89; do echo src89/$f.c $o/$f.o; done >> $o/list
   for f in compat usbio_qnx crypto ap testnet sock_qnx; do echo src/$f.c $o/$f.o; done >> $o/list
   compile "$C" $o/list; C="$C -Isrc/lwip -I../../$W/include"; echo src/carlink.c $o/carlink.o > $o/list2
   for f in $LWIP $3 netif/ethernet; do echo ../../$W/$f.c $o/lw_$(basename $f).o; done >> $o/list2

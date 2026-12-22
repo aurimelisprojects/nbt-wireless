@@ -354,6 +354,7 @@ have another chip and another ID. Models are named only where the Linux drivers 
 - **RTL8851BU**, only in the Archer TX10UB Nano: one antenna, 5 GHz, with Bluetooth in the same chip (not used here). A Wi-Fi 6 chip with a
   driver of its own, `rtw89` of Linux v6.18.70, firmware `rtw8851b_fw.bin`, so it has its own Wi-Fi program (`nbtwifi89`), which the controller
   picks by the USB ID. The network is the same as with the others: 802.11n, 20 MHz, not Wi-Fi 6. Other adapters with this chip are not taken.
+  Plugged in, it is first a disk with drivers for Windows (`0bda:1a2b`); the controller ejects that disk, and then it is `3625:010b`.
 
 2.4 GHz is slower, and the car's Bluetooth works on the same frequencies. What is known: on 2026-12-12 CarPlay ran in a car for 7.5 minutes
 on channel 6 with 802.11g (picture, sound, controller, Siri), with the Archer T2U Nano; about 7 Mb/s each way were measured there, against
@@ -364,6 +365,7 @@ on channel 6 with 802.11g (picture, sound, controller, Siri), with the Archer T2
 1. **Find its USB ID.** On a computer it is in the list of USB devices (Windows: Device Manager, the adapter, Details, Hardware Ids:
    `VID_2357&PID_011E` is `2357:011e`; macOS: System Information, USB; Linux: `lsusb`). Or plug it into the NBT's USB port and run
    `python3 install.py check`: the line "Wi-Fi adapter is plugged in" shows the ID. If the ID is not in the list above, the adapter is not taken.
+   `0bda:1a2b` is a Realtek adapter that is still a disk with drivers for Windows: the controller switches it when it runs, and its real ID shows then.
 2. **Install and start** as [Install](#install) says. There is nothing to set for the adapter: the driver is picked by the ID.
 3. **It works:** please write a [car report](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports): the adapter's name with the
    version on its label, its USB ID, how long it took until the picture came, and anything odd. Then its line here can say "Works in a car".

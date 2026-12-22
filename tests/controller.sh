@@ -27,7 +27,7 @@ diagnostics stuck stuck_call stuck_no_help bt_silent stuck_returning knob_waitin
 aabt_ended $SWITCH_T $HOLD_T"
 ALL="${*:-basic known_wifi vanishes cold cold_iphone cable android leaves breaks crashes bmw \
 ignition short_ignition no_key adapter no_adapter address adapter_other adapter_split \
-adapter_89 restart \
+adapter_89 adapter_cd adapter_cd_eject adapter_cd_stays restart \
 kill9 kill9_bmw bmw_recovery stale_pid three_at_once second_bt guard reboots stopping $FOUND_T}"
 [ -x $HERE/build/ns ] || sh $HERE/build.sh ||
   { echo "BAD  the test program was not built"; exit 2; }
@@ -79,6 +79,8 @@ setup() {
     -e "s#^R=/fs/ram3#R=$T/ram#" \
     -e "s#REALUSB=/usr/sbin/usb#REALUSB=$T/bin/realusb#" \
     -e "s#USBNAME=/bin/usb#USBNAME=$T/bin/usb#" \
+    -e "s#^UMASS=/dev/umass#UMASS=$T/umass#" \
+    -e "s#^EJECT=/opt/sys/bin/eject-cd#EJECT=$T/bin/eject-cd#" \
     -e 's/ln -sP/ln -sf/' \
     -e "s#sh \$B/bmw_iap#$SH \$B/bmw_iap#g; s#sh go.sh#$SH go.sh#; s#sh \$H/wireless#$SH \$H/wireless#" \
     -e "s#^STABLE=180#STABLE=${STABLE:-180}#" \
@@ -1161,6 +1163,67 @@ for sc in $ALL; do
       OK "Android Auto: with nbtwifi89-aa" '[ "$(sort -u $T/c/progs)" = nbtwifi89-aa ]'
       usbset
       CLEAN "pulled out again: everything is closed" 90
+      finish
+      ;;
+    adapter_cd|adapter_cd_eject|adapter_cd_stays)
+      # plugged in as a disk with drivers for Windows: made a Wi-Fi adapter by nbtwifi89, or by the NBT's
+      # own eject program, or by nothing. The host program takes that disk for a phone and is busy with it
+      setup 2:0bda:1a2b:00
+      echo 3625:010b > $T/c/adapter
+      cp $T/h/nbtwifi $T/c/wifi89
+      cp $T/h/nbtwifi-aa $T/h/nbtwifi89-aa
+      cp $T/c/usb $T/c/usb_cd
+      usbset 5:3625:010b:00
+      mv $T/c/usb $T/c/usb_wifi
+      cp $T/c/usb_cd $T/c/usb
+      mkdir $T/umass
+      touch $T/umass/cd00200 $T/umass/cd00200t11 $T/umass/hd00300
+      [ $sc = adapter_cd ] && touch $T/c/switches
+      [ $sc = adapter_cd_eject ] && touch $T/c/ejects
+      {
+        cat <<'Y'
+#!/bin/bash
+if [ "$1" = switch ]; then
+  echo switch >> $T/c/tries
+  [ -f $T/c/switches ] && cp $T/c/usb_wifi $T/c/usb
+  exit 0
+fi
+Y
+        tail -n +2 $T/c/wifi89
+      } | X $T/h/nbtwifi89
+      X $T/bin/eject-cd <<'Y'
+#!/bin/bash
+echo "$1" >> $T/c/ejected
+[ -f $T/c/ejects ] && cp $T/c/usb_wifi $T/c/usb
+exit 0
+Y
+      ns
+      ctl
+      if [ $sc = adapter_cd_stays ]; then
+        until_ 200 '[ "$(L "still a disk")" = 3 ]'
+        until_ 40 '[ "$(L "waiting: ")" -ge 1 ]'
+        sleep 30
+        OK "it stays a disk: three tries, then it is left alone" \
+          '[ "$(wc -l < $T/c/tries)" -eq 3 ] && [ "$(L "still a disk")" = 3 ] && [ ! -f $T/c/wifi ]'
+        usbset
+        sleep 15
+        cp $T/c/usb_cd $T/c/usb
+        touch $T/c/switches
+        connected 1
+        OK "pulled out and plugged in again: tried again, connected" '[ "$(L "iPhone connected$")" = 1 ]'
+      else
+        connected 1
+        OK "the disk became the adapter 3625:010b with one try: connected" \
+          '[ "$(L "iPhone connected$")" = 1 ] && [ "$(wc -l < $T/c/tries)" -eq 1 ] && [ "$(L "the adapter is 3625:010b now")" = 1 ]'
+        [ $sc = adapter_cd ] && OK "the NBT's own eject program was not needed" '[ ! -f $T/c/ejected ]' ||
+          OK "the NBT's own eject program got the disk, not a part of it or a stick" '[ "$(cat $T/c/ejected)" = $T/umass/cd00200 ]'
+        OK "the host program was not shown the adapter as a phone" '! grep -q 3625 $T/c/ns.log'
+        usbset 2:0bda:1a2b:00 5:3625:010b:00
+        sleep 10
+        OK "a second one beside the adapter in use is left alone" '[ "$(wc -l < $T/c/tries)" -eq 1 ]'
+      fi
+      usbset
+      CLEAN "pulled out: everything is closed" 90
       finish
       ;;
     restart)

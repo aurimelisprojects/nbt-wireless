@@ -1,8 +1,13 @@
 name: tests
+# In a public repository all of it runs, that costs nothing. In a private copy every minute counts (all of it: about 90 of the 2,000 a month):
+# only "build" and "secrets" run there, about 6 minutes. The rest runs on one's own computer (CONTRIBUTING.md), or here with
+#   gh workflow run ci.yml --ref <branch> -f all=true
 on:
   push: {branches: [main]}
   pull_request:
   workflow_dispatch:
+    inputs:
+      all: {type: boolean, default: false, description: "In a private repository too: all tests (about 90 minutes of the month's)"}
 permissions: {contents: read}
 concurrency: {group: "ci-${{ github.ref }}", cancel-in-progress: true}
 jobs:
@@ -35,6 +40,7 @@ jobs:
         with: {name: release, path: dist/, if-no-files-found: error, retention-days: 14}
   windows:      # the zip from above, installed from Windows into a make-believe NBT over SSH
     needs: build
+    if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: windows-latest
     timeout-minutes: 20
     strategy: {fail-fast: false, matrix: {python: ["3.9", "3.14"]}}
@@ -50,6 +56,7 @@ jobs:
           $env:RELEASE = (Get-Item unpacked\*).FullName; $env:QUICK = "1"
           python tests\install_test.py dash
   controller:
+    if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     strategy: {fail-fast: false, matrix: {shell: [dash, ksh]}}
@@ -61,6 +68,7 @@ jobs:
       - if: failure()
         run: tail -n +1 tests/results/*.txt
   installer:
+    if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy: {fail-fast: false, matrix: {shell: [dash, ksh]}}
@@ -70,6 +78,7 @@ jobs:
       - run: python3 -m venv .venv && .venv/bin/pip install -q -r requirements.txt
       - run: JOBS=4 .venv/bin/python tests/install_test.py ${{ matrix.shell }}
   selftest:
+    if: ${{ !github.event.repository.private || inputs.all }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

@@ -1,4 +1,5 @@
 /* nbtwifi89: ../src/nbtwifi.c with the rtw89 driver, for the RTL8851BU of the TP-Link Archer TX10UB Nano. Never run with the adapter.
+ *   nbtwifi89 switch             the adapter is still a disk with drivers for Windows (0bda:1a2b): ejects it (cdmode.c)
  *   nbtwifi89 info               switches the chip on, loads its firmware, reads its settings
  *   nbtwifi89 scan [channel...]  additionally listens for beacons (sends nothing itself)
  *   nbtwifi89 ap <name> <channel> <seconds>   WPA2 network for tests, password in the environment variable NBTWIFI_PASS
@@ -14,6 +15,7 @@
 #include "testnet.h"
 #include "carlink.h"
 #include "channel.h"
+#include "cdmode.h"
 
 static const struct rtw89_driver_info g_chip = { .chip = &rtw8851b_chip_info };   /* as in ../rtw89/rtw8851bu.c */
 static volatile sig_atomic_t g_stop;
@@ -72,6 +74,7 @@ int main(int argc, char **argv)
     unsigned i, n = argc > 2 ? (unsigned)argc - 2 : ARRAY_SIZE(all);
     int rc = 1;
 
+    if (argc > 1 && !strcmp(argv[1], "switch")) return cdmode_switch();
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
     signal(SIGHUP, on_signal);

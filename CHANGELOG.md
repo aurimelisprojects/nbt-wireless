@@ -1,5 +1,32 @@
 # Changelog
 
+## v2026.12.22-rc2
+
+**A test version, for the TP-Link Archer TX10UB Nano. Its driver was never run with a real adapter yet, in a car or anywhere else: it may not
+work at all, and what it does on your head unit is at your own risk.** For daily use take the
+[latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest) instead. This test version may be taken down again later.
+
+How to try it (the README in the zip has the details):
+
+1. `python3 install.py stop`, then `install` from the folder of this version, over whatever is there.
+2. Plug in the TX10UB Nano, then `python3 install.py start --adapter-debug`. **Do not run `enable`**: then a restart of the NBT is enough to stop
+   everything of ours.
+3. Wait three minutes, then `python3 install.py report`, also when it works, and attach the file `logs/report-<date>.txt` to a post in
+   [Problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems) or
+   [Car reports](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports). Look through it first.
+4. To go back, `stop`, then `install` from the folder of the latest release, or `python3 install.py uninstall`, which removes everything of ours.
+
+What changed since v2026.12.22-rc1:
+
+- **The TX10UB Nano is switched from disk to Wi-Fi.** The first try in a car showed that the NBT does not see a Wi-Fi adapter but a disk with drivers
+  for Windows, `0bda:1a2b`: the adapter becomes `3625:010b` only when that disk is ejected, which Windows does by itself and the NBT does not. So the
+  driver was not even started. The controller now ejects the disk (`nbtwifi89 switch`, and if that does not do it, the NBT's own `eject-cd`), three
+  tries at most. **Not tried with a real adapter yet.** `0bda:1a2b` is the number of all Realtek adapters that do this, so another adapter of the
+  list that begins as a disk is switched too.
+- `install.py check` and `report` say when an adapter is still a disk; `report` has the log of the switching.
+- `install.py report` holds the last two sessions again: the NBT's `ls` also lists the folder itself, which took their place.
+- The Wi-Fi programs for all other adapters are the same as in rc1, byte for byte.
+
 ## v2026.12.22-rc1
 
 **A test version, for the TP-Link Archer TX10UB Nano. Its driver was never run with a real adapter, in a car or anywhere else: it may not work

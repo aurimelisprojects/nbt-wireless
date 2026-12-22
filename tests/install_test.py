@@ -88,7 +88,7 @@ class Fake:
             if m[1] == "stop" and os.path.exists(v): os.remove(v)
             out = b"good\nCODE=0\n"
         else:
-            c = cmd.replace("/var/opt", self.r + "/var/opt").replace("/fs/ram3", self.r + "/fs/ram3").replace("/usr/sbin/usb", self.r + "/usr/sbin/usb")
+            c = cmd.replace("/var/opt", self.r + "/var/opt").replace("/fs/ram3", self.r + "/fs/ram3").replace("/usr/sbin/usb", self.r + "/usr/sbin/usb").replace("ls -t ", "ls -at ")   # root's ls on the NBT also lists "." and ".."
             if "/btlink - w" in c: c = "echo 'iphone=00:11:22:33:44:55 android=00:AA:AA:AA:AA:AA'; echo CODE=0"
             out = subprocess.run(shell(c), input=data if data is not None else b"", stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=dict(ENV, NBT=self.r, PP=D.P, HOME=self.r, **self.env)).stdout
         if b: raise Broken("connection")
@@ -189,6 +189,9 @@ OK("report: no address, password, Wi-Fi name, VIN, telephone number, e-mail", no
    PW, NAME, FVIN, FTEL, FMAIL)) and "ADDR-1" in t and "ADDR-2" in t and "(the Wi-Fi name)" in t)
 OK("report: the same address keeps its number, in every way it is written", t.count("ADDR-1") == 2 and t.count("ADDR-2") == 3)
 OK("report: no CarPlay or Android Auto logs (names of contacts)", "Jonas" not in t and "session of ADDR-2" in t)
+OK("report: the folder itself is no log", "Session . " not in t and "Session .. " not in t and "==== Session session-1.txt" in t)
+n.usb("2239:f004/02", "0bda:1a2b"); write(W + "/wifi.log", ""); write(W + "/switch.log", "== 12:00:01 try 1\ncd: the disk is still there\n"); f = d.report(); t = read(f)
+OK("report: an adapter that stayed a disk is named, with the log of the tries", "0bda:1a2b class 00   <- 0bda:1a2b, an adapter that is still a disk" in t and "nothing: 0bda:1a2b, an adapter" in t and "cd: the disk is still there" in t)
 OK("report: what was left in it is printed, not the password", not any(PW in x for x in OUT))
 d.uninstall()
 
@@ -250,6 +253,7 @@ OK("an iPhone alone is no adapter, and is not named in that line", plugged("05ac
 OK("an Android phone alone neither", plugged("18d1:2d00") == (NO, "note"))
 OK("nothing plugged in", plugged() == (NO, "good"))
 OK("a USB stick: no adapter, its ID is named", plugged("0781:5581/08") == (NO + "; other USB devices: 0781:5581", "good"))
+OK("an adapter that is still a disk (0bda:1a2b): said so", plugged("2239:f004/02", "0bda:1a2b")[0].endswith("the controller switches it to Wi-Fi"))
 OK("a Wi-Fi adapter with a chip of another maker (0e8d:7961): no adapter, its ID is named", plugged("2239:f004/02", "0e8d:7961") == (NO + "; other USB devices: 2239:f004, 0e8d:7961", "good"))
 OK("a Realtek device that is no Wi-Fi adapter (0bda:8153)", plugged("0bda:8153") == (NO + "; other USB devices: 0bda:8153", "good"))
 OK("a hub is not named", plugged("0424:2514/09", "0781:5581/08") == (NO + "; other USB devices: 0781:5581", "good"))
