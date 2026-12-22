@@ -17,6 +17,9 @@ What most people do not need for the installation. The short way is in the [READ
 | `--no-android` | CarPlay only |
 | `--touchpad` | also the iDrive Touch pad program ([src/touchpad/](../src/touchpad/README.md)); `--no-touchpad` switches it off again. Without either, an update keeps the choice |
 
+**Windows, with an option:** open the unpacked folder, click its address bar, type `cmd`, press Enter, and give `nbt-wireless.bat` the command, for example
+`nbt-wireless.bat install --touchpad`. It takes everything that `python3 install.py` takes. With `--host` and `--port` alone the menu opens and uses them for every command.
+
 For all commands: `--host 169.254.x.x --port 22` when your NBT has another address or port. The NBT's root password is asked for, or taken from the environment variable
 `NBT_PASSWORD`. `--yes` skips the questions, for scripts.
 

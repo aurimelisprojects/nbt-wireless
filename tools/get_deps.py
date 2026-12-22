@@ -24,6 +24,20 @@ LWIP = (("lwip-STABLE-2_2_1_RELEASE", "https://github.com/lwip-tcpip/lwip/archiv
         ("lwip-2.2.1", "https://download.savannah.nongnu.org/releases/lwip/lwip-2.2.1.zip",
          "7b622662dba2383d71f874f2e494b54ae948531559c17acbe75797966d646878"))
 
+# what the Windows zip has beside the other one: Python's "embeddable package" and the libraries of requirements.txt, all unchanged.
+# tools/make_release.py unpacks them into python/, and names them in the zip's SOURCE.txt. (file name, URL, SHA-256); licences: NOTICE.md
+PYPI = "https://files.pythonhosted.org/packages/"
+WINDOWS = tuple((url.rsplit("/", 1)[1], url, sha) for url, sha in (
+    ("https://www.python.org/ftp/python/3.14.11/python-3.14.11-embed-amd64.zip", "52b9775fe08eb7344068fb2ea161482cd78fdccbbe921603271cd60aaaec5964"),
+    # the licences of the parts of Python that its LICENSE.txt leaves out (Expat, zlib, libmpdec, ...): from the documentation of the same version
+    ("https://raw.githubusercontent.com/python/cpython/v3.14.11/Doc/license.rst", "8a7329b25131f64b2bea284155f0824876b1af9f4a2f970e6335751d97dfa6dd"),
+    (PYPI + "15/f8/c7bd0ef12954a81a1d3cea60a13946bd9a49a0036a5927770c461eade7ae/paramiko-3.5.1-py3-none-any.whl", "43b9a0501fc2b5e70680388d9346cf252cfb7d00b0667c39e80eb43a408b8f61"),
+    (PYPI + "18/83/bf4889a36372945397435ab22b9129de03c8c3c6ae5f511fdb160e97797f/cryptography-51.0.1-cp311-abi3-win_amd64.whl", "4cff43c6fde29acf0466adca952a9be5832e08fc4486d2e2bc500578b15c4854"),
+    (PYPI + "81/51/1bdc534261dcf82057a9918077542e1ada017df96edaa68ae265f57092a6/bcrypt-5.1.0-cp39-abi3-win_amd64.whl", "d9e79c79748f58817e1b74dcf9b6d838b6079e4b6a5065bb8a2dd8dcc4e62629"),
+    (PYPI + "41/ad/334600e8cacc7d86587fe5f565480fde569dfb487389c8e1be56ac21d8ac/pynacl-1.6.2-cp38-abi3-win_amd64.whl", "62985f233210dee6548c223301b6c25440852e13d59a8b81490203c3227c5ba0"),
+    (PYPI + "a7/06/1c3e01e3ba14c39f6d10bfbac52753b7e22259e38088e5cfe1d704918690/cffi-2.1.1-cp314-cp314-win_amd64.whl", "3222ba5d678f80a030e6afbcc33dc1ae5cb45facabb61cee2c7016b8432fde48"),
+    (PYPI + "b6/ae/315bbeee126a769cbde43cf4908acb4b40408d8bf8bbf334dd7368d8dadf/pycparser-3.12-py3-none-any.whl", "a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e")))
+
 
 def get(url, sha):
     print("  " + url, flush=True)
@@ -78,6 +92,8 @@ def main():
             if key not in ZIG: sys.exit("no Zig build listed for %s %s: macOS and Linux only, arm64 or x86_64" % key)
             name = "zig-%s-0.15.2" % ZIG[key][0]; data = get("https://ziglang.org/download/0.15.2/%s.tar.xz" % name, ZIG[key][1])
             unpack(lambda to: tarfile.open(fileobj=io.BytesIO(data), mode="r:xz").extractall(to, filter="data"), name, "zig")
+        for name, url, sha in WINDOWS:        # Python and its libraries for the Windows zip
+            if not have("windows/" + name): put("windows/" + name, get(url, sha))
     print("deps/ is complete")
 
 

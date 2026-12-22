@@ -2,10 +2,11 @@
 """install.py without a car: its commands run in a real shell, $P is a make-believe host program folder, PATH has only commands that the
 NBT has.   install_test.py [dash|ksh]   The connection breaks at every step (before it, after it, and with half of a file copied).
 
+The menu of the Windows zip (src/windows/menu.py) is tested here too; with RELEASE only when that zip has it, on Windows also its nbt-wireless.bat.
 Once also the way a user does it: the program install.py, over SSH, to a small SSH server on this computer that accepts only what the NBT's
 old one can do. QUICK=1: without the broken connections. RELEASE=<unpacked zip>: tests that one's install.py and files.
 On Windows the shell is the dash that comes with Git, and file modes are not compared: Windows has none."""
-import concurrent.futures, os, re, shutil, socket, stat, subprocess, sys, tempfile, threading, time
+import concurrent.futures, io, os, re, shutil, socket, stat, subprocess, sys, tempfile, threading, time
 sys.dont_write_bytecode = True
 WIN = os.name == "nt"; RELEASE = os.environ.get("RELEASE")
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); sys.path.insert(0, os.path.abspath(RELEASE) if RELEASE else ROOT)
@@ -223,6 +224,61 @@ k, t = user("install", "--yes"); OK("install --yes: shows the risks, does not as
 same = all(D.sha(D.local(src)) == D.sha(open(n.f(D.H + "/" + name), "rb").read()) for src, name, _ in D.FILES) and all(D.sha(D.local(src)) == D.sha(open(n.f(D.LA + "/" + name), "rb").read()) for src, name, _ in D.LFILES); OK("every file arrived byte for byte, scripts without Windows line ends", same and b"\r" not in open(n.f(D.H + "/wireless.sh"), "rb").read())
 r = [user(x, "--yes") for x in ("start", "enable", "status", "logs", "stop")]; OK("start, enable, status, logs, stop", all(k == 0 for k, _ in r) and "Automatic start: on" in r[2][1] and "Android phone 00:" in r[2][1])
 k, t = user("uninstall", "--yes"); OK("uninstall: everything byte for byte as before", k == 0 and "All files agree with the backup" in t and n.ours() == [] and n.all() == n.before)
+
+MENU = os.path.join(RELEASE or os.path.join(ROOT, "src/windows"), "menu.py")
+if os.path.exists(MENU):
+    print("== the menu of the Windows zip")
+    sys.path.insert(0, os.path.dirname(MENU)); import menu
+    class Typed(io.StringIO):                                            # what somebody types, in a terminal
+        def isatty(self): return True
+    def menus(typed, passwords=(), options=None, prepare=None):
+        """the menu with these lines typed and these passwords given: all it printed, how many passwords it asked for, the menu"""
+        A = list(passwords); q = []; keep = sys.stdin, sys.stdout, sys.argv, D.Installer.settle; os.environ.pop("NBT_PASSWORD", None)
+        def password(t):
+            q.append(t); x = A.pop(0)
+            if isinstance(x, BaseException): raise x
+            return x
+        m = menu.Menu(["--host", "127.0.0.1", "--port", str(port)] if options is None else options, password)
+        if prepare: prepare(m)
+        sys.stdin, sys.stdout = Typed("\n".join(typed) + "\n"), io.TextIOWrapper(io.BytesIO(), "utf-8"); D.Installer.settle = lambda self: None
+        try: code = m.run(); sys.stdout.flush(); t = sys.stdout.buffer.getvalue().decode().replace("\r\n", "\n")
+        finally: sys.stdin, sys.stdout, sys.argv, D.Installer.settle = keep; os.environ.pop("NBT_PASSWORD", None)
+        OUT.append(t); return (t if code == 0 else "code %s" % code), len(q), m
+    def holding(): return {os.path.join(a, x) for a, _, c in os.walk(D.ROOT) for x in c if b"made up" in open(os.path.join(a, x), "rb").read()}
+    held = holding()                                                     # a comment in paramiko has these words too
+    n = Fake(); port = ssh(n)
+    t, k, m = menus(["1", "", "0"], ["wrong", "made up"]); OK("a wrong password is asked for again; Check; the menu then points at Install", k == 2 and "refused the password" in t and "IT CAN BE INSTALLED" in t and m.next == "install" and "-> 2  Install" in t and n.ours() == [])
+    t, k, m = menus(["1", "", "0"], [""]); OK("no password: back to the menu, nothing done", k == 1 and "nothing was done" in t and "NBT system" not in t and m.next == "check")
+    t, k, m = menus(["2", "no", "", "2", "yes", "", "3", "", "4", "yes", "", "5", "", "0"], ["made up"])
+    OK("Install (no, then yes), Start, Enable, Status: the password asked for once", k == 1 and "cancelled, nothing was changed" in t and "INSTALLED " + VER in t and "Automatic start: on" in t and n.ours() == sorted(INSTALLED + ["trace-cluster"]) and D.RISK in t and "WITHOUT IT, NOTHING COMES" in t)
+    t, k, m = menus(["6", "", "7", "", "8", "", "9", "yes", "", "0"], ["made up"]); OK("Logs, Stop, Disable, Uninstall: everything byte for byte as before", "REMOVED" in t and "All files agree with the backup" in t and n.ours() == [] and n.all() == n.before)
+    t, k, m = menus(["12", "", "status", "", "exit"], ["made up"]); OK("another number is refused, a command's name works", "Only the numbers 0 to 9" in t and "Installed: no" in t)
+    s = socket.create_server(("127.0.0.1", 0)); free = s.getsockname()[1]; s.close()
+    t, k, m = menus(["1", "", "1", "", "0"], ["made up"], ["--host", "127.0.0.1", "--port", str(free)]); OK("no connection: says so, does not ask for the password again", k == 1 and t.count("no connection to the NBT") == 2 and "Wait a minute" in t)
+    t, k, m = menus(["1", "", "0"], [KeyboardInterrupt()]); OK("Ctrl-C at the password: back to the menu", "Stopped by you" in t and m.next == "check")
+    def cut(m, how, real=D.Installer.put):
+        """the third file that is copied: Ctrl-C, or an error of the SSH library"""
+        c = []
+        def put(self, *a):
+            c.append(1)
+            if len(c) == 3: raise how
+            return real(self, *a)
+        D.Installer.put = put
+    real = D.Installer.put
+    for how in (KeyboardInterrupt(), paramiko.SSHException("broken")):
+        t, k, m = menus(["2", "yes", "", "0"], ["made up"], prepare=lambda m: cut(m, how)); D.Installer.put = real; OK("~stopped in the middle of Install, no traceback: %r" % how, ("Choose the same again" in t or "broken" in t) and n.without_label() == n.before and "nbt-wireless" not in n.ours())
+        t, k, m = menus(["2", "yes", "", "9", "yes", "", "0"], ["made up"]); OK("stopped in the middle of Install (%s), then again: installed, and removed without a trace" % how.__class__.__name__, "INSTALLED " + VER in t and "All files agree" in t and n.ours() == [] and n.all() == n.before)
+    OK("the password is in no file and in nothing that was shown", not any("made up" in x for x in OUT) and holding() == held)
+    if WIN and RELEASE:                                                  # nbt-wireless.bat, without anything of this computer
+        base = T + "/ąčęė įšųū (1) & ž"; shutil.copytree(RELEASE, base); clean = {k: os.environ[k] for k in ("SYSTEMROOT", "COMSPEC", "TEMP", "TMP", "PATHEXT") if k in os.environ}
+        clean.update(PATH=os.path.join(os.environ["SYSTEMROOT"], "System32"), PYTHONHOME="C:\\none", PYTHONPATH="C:\\none", NBT_PASSWORD="made up")
+        def bat(*a, typed=""): r = subprocess.run([base.replace("/", "\\") + "\\nbt-wireless.bat", *a], input=typed.encode(), capture_output=True, env=clean, cwd=os.environ["SYSTEMROOT"]); return r.returncode, (r.stdout + r.stderr).decode("utf-8", "replace")
+        where = ("--host", "127.0.0.1", "--port", str(port))
+        k, t = bat("check", *where); OK("nbt-wireless.bat check, in a folder with spaces, &, ( ) and Lithuanian letters, PATH without Python", k == 0 and "IT CAN BE INSTALLED" in t)
+        k, t = bat(*where, typed="5\n\n0\n"); OK("nbt-wireless.bat: the menu, Status, Exit", k == 0 and "Installed: no" in t and "-> 1  Check" in t)
+        r = subprocess.run([base + "/python/python.exe", "-c", "import sys, paramiko, cryptography, install; print(chr(10).join([sys.executable, *sys.path, paramiko.__file__, cryptography.__file__, install.__file__]))"], capture_output=True, env=dict(clean, PYTHONIOENCODING="utf-8"))
+        OK("its Python takes modules only from the folder of the zip", r.returncode == 0 and r.stdout.count(b"\n") >= 8 and all(os.path.basename(T).encode() in x for x in r.stdout.strip().split(b"\n")))
+        os.remove(base + "/python/python.exe"); k, t = bat(); OK("not unpacked: it says so", k == 1 and "Unpack the whole zip first" in t)
 
 if not os.environ.get("QUICK"): print("== the connection breaks at every step")
 def breaks(txt, prepare, action):

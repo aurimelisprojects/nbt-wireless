@@ -41,7 +41,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 |---|---|
 | **1. The main program** | Install **nbt-aacp** by valinet, [version 2026.12.14.48 ↗](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d), as [its README ↗](https://github.com/valinet/nbt-aacp#install) says, then come back here for step 2. Windows: the `….exe`; macOS, Linux: the `…-python.zip` |
 | **2. Check it** | CarPlay or Android Auto works **over the cable**, and iDrive shows the right version: hold <kbd>BACK</kbd>, <kbd>OPTION</kbd> → **Settings** → **About**, the slot "(in use)" begins with **`2026.12.14.48`**. Another version may work, but we have not tried it |
-| **3. The wireless patch** | Install **nbt-wireless**, this project: the `nbt-wireless-v….zip` from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest), see [Install](#install) |
+| **3. The wireless patch** | Install **nbt-wireless**, this project, from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest). Windows: the `…-windows.zip`; macOS, Linux: the other `.zip`. See [Install](#install) |
 | **4. Check it** | CarPlay or Android Auto comes **without the cable**, and "About" shows [our mark](#check-the-result-in-idrive) |
 
 ## What you need
@@ -50,25 +50,41 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
   the map's name must contain **NEXT**, for example `Road Map EUROPE EAST NEXT 2025`. In coding tools the unit is called `HU_NBT`.
 - **SSH root access** to the NBT and an **ENET cable**, both explained in nbt-aacp's README.
 - The USB Wi-Fi adapter **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`. It goes into the USB port where the phone's cable was.
-- A computer with **Windows, macOS or Linux** and [Python ↗](https://www.python.org/downloads/) 3.9 or newer.
+- A computer: **Windows** 10 or 11, 64-bit, with nothing else to install; or **macOS or Linux** with [Python ↗](https://www.python.org/downloads/) 3.9 or newer (`python3 --version` shows it).
 - Your **phone paired** with the car over Bluetooth, and **"Maintain Bluetooth" off** in nbt-aacp's settings in iDrive (then restart the NBT and wait a minute).
 - Perhaps the coding **`BTAS_IAP` = `aktiv`** in `HU_NBT`, with BimmerCode (expert mode) or E-Sys. Signs that it is off: the phone is on Bluetooth but wireless never starts, and iDrive shows no cover art
   when music plays from an iPhone over Bluetooth ([more about it](docs/DETAILS.md#the-coding-btas_iap)).
 
 ## Install
 
-1. Unpack the `nbt-wireless-v….zip` from [Releases](https://github.com/aurimelisprojects/nbt-wireless/releases/latest) (not "Source code") and open a terminal in the folder where `install.py` is.
-   Windows: right-click in the folder, "Open in Terminal"; if that is not in the menu (Windows 10), click the folder's address bar, type `cmd` and press Enter. Once:
+**First, on every computer:** park. Connect the ENET cable, switch the ignition on (the battery well charged), unplug the phone's cable, plug in the adapter.
+
+### Windows
+
+1. Download **`nbt-wireless-v…-windows.zip`** from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest) (not "Source code").
+2. Right-click it, **"Extract All…"**, and open the new folder. It does not work inside the zip.
+3. Double-click **`nbt-wireless.bat`** (Windows may show only `nbt-wireless`). Windows asks because it is not signed ("The publisher could not be verified"): press **Run**. A menu opens. Type a number and press Enter, in this order:
+
+   | | |
+   |---|---|
+   | **1 Check** | only reads: can it be installed? It asks for the NBT's root password once |
+   | **2 Install** | makes a backup on your computer, then copies the files. Asks first: type `yes` |
+   | **3 Start** | starts it now, until the next restart |
+   | **4 Enable** | when CarPlay or Android Auto has worked for a while: from now on it starts by itself. **Without this, nothing comes after a restart of the car** |
+
+Nothing is installed on your computer: Python is in the folder. Keep the folder, your backup is in it. Where this page or another one says `python3 install.py status`, choose **Status** in the menu; the same for every other command.
+
+### macOS, Linux
+
+1. Unpack the `nbt-wireless-v….zip` **without** "windows" in its name from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest) and open a terminal in the folder where `install.py` is. Once:
 
    ```sh
-   py -m pip install -r requirements.txt                                                # Windows
-   python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt     # macOS, Linux
+   python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
    ```
 
-   **On Windows write `py` instead of `python3`** below. On macOS and Linux, a new terminal needs `. .venv/bin/activate` again.
-   An error already here? See [The terminal does not let you](docs/TROUBLESHOOTING.md#the-terminal-does-not-let-you).
+   A new terminal needs `. .venv/bin/activate` again.
 
-2. Park. Connect the ENET cable, switch the ignition on (the battery well charged), unplug the phone's cable, plug in the adapter. Then:
+2. Then:
 
    ```sh
    python3 install.py check       # only reads: can it be installed?
@@ -76,7 +92,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
    python3 install.py start       # starts it now, until the next restart
    ```
 
-   Type the NBT's password by hand: nothing shows while you type, and pasting may not work on Windows.
+   Nothing shows while you type the NBT's password.
 
 3. When CarPlay or Android Auto has worked for a while, let it start by itself. **Without this, nothing comes after a restart of the car:**
 
@@ -84,8 +100,10 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
    python3 install.py enable
    ```
 
+An error already on the computer? See [The computer part](docs/TROUBLESHOOTING.md#the-computer-part).
+
 **Updating:** `stop` (while CarPlay runs or no phone is connected, not during Android Auto), `install`, `start`, `enable`. Pairing and Wi-Fi name are kept. After updating nbt-aacp, run `install` again too.
-All options: [Details](docs/DETAILS.md#options-of-install).
+All options, also for Windows: [Details](docs/DETAILS.md#options-of-install).
 
 ### Check the result in iDrive
 
@@ -105,9 +123,9 @@ The mark says that nbt-wireless is **installed**; whether it runs is what `statu
 
 ## Something does not work
 
-`python3 install.py status` says what it is waiting for. The most frequent ones:
+`python3 install.py status` (Windows: **5 Status** in the menu) says what it is waiting for. The most frequent ones:
 
-- **It worked, and after a restart of the car nothing comes:** run `enable` (step 3 of [Install](#install)).
+- **It worked, and after a restart of the car nothing comes:** run `enable` (the last step of [Install](#install)).
 - **"no Wi-Fi adapter":** pull it out and plug it in again. Only the T2U Nano, `2357:011e`, is supported.
 - **The phone is on Bluetooth, but nothing starts:** check the coding [`BTAS_IAP`](docs/DETAILS.md#the-coding-btas_iap).
 - **Android Auto does not come back after `stop` or `install`:** restart the NBT.
@@ -117,6 +135,8 @@ The mark says that nbt-wireless is **installed**; whether it runs is what `statu
 **It works in your car, or only partly?** A [car report](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports) helps others with the same car and NBT.
 
 ## Switch off, uninstall
+
+Windows: **7 Stop**, **8 Disable** or **9 Uninstall** in the menu. macOS, Linux:
 
 ```sh
 python3 install.py stop        # now

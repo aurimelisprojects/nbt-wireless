@@ -4,22 +4,30 @@
 
 The *host program* below is [nbt-aacp](https://github.com/valinet/nbt-aacp).
 
-## The terminal does not let you
+## The computer part
 
-Errors on your computer, before anything reaches the car. How to open the terminal: [Install](../README.md#install), step 1.
+Errors on your computer, before anything reaches the car.
+
+**Windows, `nbt-wireless.bat`:**
 
 | What you see | What to do |
 |---|---|
-| Windows: there is no "Open in Terminal" | Open the folder where `install.py` is, click its address bar, type `cmd` and press Enter |
-| Windows: `py` "is not recognized" | Install [Python](https://www.python.org/downloads/) from python.org, then close the terminal and open a new one |
-| Windows: `python3` does not work | Write `py` instead of `python3` in every command |
+| "Unpack the whole zip first" | Right-click the zip, "Extract All…", and double-click `nbt-wireless.bat` in the new folder. It needs all the files beside it |
+| "The publisher could not be verified. Are you sure you want to run this software?" | It is not signed. If you downloaded it from [our releases](https://github.com/aurimelisprojects/nbt-wireless/releases/latest), press "Run". If Windows shows "Windows protected your PC" instead: "More info", then "Run anyway" |
+| It says that files are missing, although you unpacked everything | Your antivirus program may have removed them: look into its history. Delete the folder and unpack the zip again |
+| The release has no file with "windows" in its name, or you want to use your own Python | Take the other `.zip`, install [Python ↗](https://www.python.org/downloads/) 3.9 or newer, open the folder where `install.py` is, click its address bar, type `cmd` and press Enter. Once: `py -m pip install -r requirements.txt`; then the commands below with `py` instead of `python3` |
+
+**macOS, Linux:**
+
+| What you see | What to do |
+|---|---|
 | "No such file or directory" with `install.py` or `requirements.txt` | The terminal is in another folder, or the zip is not unpacked. Unpack it, and open the terminal in the folder where `install.py` is |
-| "paramiko is missing" | Windows: `py -m pip install -r requirements.txt`. macOS, Linux: `. .venv/bin/activate` first, in every new terminal; if there is no `.venv` yet, the whole line from [Install](../README.md#install) |
+| "paramiko is missing" | `. .venv/bin/activate` first, in every new terminal; if there is no `.venv` yet, the whole line from [Install](../README.md#macos-linux) |
 | Nothing shows while you type the password | That is how it should be: type it to the end and press Enter |
 
 ## The car part
 
-Connect the ENET cable, switch the ignition on and run (on Windows `py` instead of `python3`):
+Connect the ENET cable, switch the ignition on and choose **5 Status** and **1 Check** in the Windows menu, or run on macOS and Linux:
 
 ```sh
 python3 install.py status      # what it is doing now: the last line "waiting: …" gives the reason
@@ -38,12 +46,12 @@ python3 install.py check       # "good" = as it should be, "note" = not so, "BAD
 | `status`: "5 failures in a row" | Pull the adapter out and plug it in again, or switch the ignition off and on: then it tries again |
 | `status`: "waiting: Bluetooth does not answer", or **Android Auto does not come back** after `stop`, `install`, `uninstall` or `disable` | Restart the NBT |
 | `check`: "the host program has not saved the car's Bluetooth address yet" | Switch "Maintain Bluetooth" off in the host program's settings in iDrive, restart the NBT, wait a minute |
-| "the NBT refused the password" | Type the password by hand, do not paste it |
+| "the NBT refused the password" | It is the root password for SSH. Type it by hand instead of pasting it. The Windows menu asks again at once |
 | "no connection to the NBT" | Ignition on, ENET cable in at both ends. Another address or port: `--host`, `--port` ([Install](../README.md#install)) |
 | **No connecting animation, or the iDrive Touch pad does nothing** | The animation is only for 1280x480 screens and CarPlay; the touch pad is off unless you installed with `--touchpad` |
 
 **Still not solved?** Write it under [Problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems). The form asks for what `status` and `check` print, and for the log lines around
-that time: `python3 install.py logs` copies the logs to `logs/<date>/` on your computer.
+that time: `python3 install.py logs` (Windows: **6 Logs**) copies the logs to `logs/<date>/` in the folder of nbt-wireless on your computer.
 
 **Your logs contain private data: Bluetooth addresses, names of phones, maybe names from calls.** Do not attach the folder as it is. Copy only the lines around the
 fault and replace addresses (`00:11:22:33:44:55`), names and telephone numbers. The Wi-Fi password is already removed by `logs`. Never publish the NBT's

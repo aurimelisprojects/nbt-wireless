@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Windows: a zip of its own, `nbt-wireless-<version>-windows.zip`, that needs no Python on the computer.** Unpack it and double-click `nbt-wireless.bat`: a menu opens
+  that does what `install.py` does (check, install, start, enable, status, logs, stop, disable, uninstall) and says what comes next. It asks for the NBT's
+  password once, shows a `*` for every character, and takes `Ctrl+V`. Inside are Python 3.14.11 and the libraries of `requirements.txt`, unchanged: [NOTICE.md](NOTICE.md).
+- The other zip stays as it was, for macOS, Linux and a Windows computer with Python. The programs for the NBT are the same in both, and the same as in v2026.12.20.3.
+
 ## v2026.12.20.3
 
 First public release. Wireless CarPlay and wireless Android Auto for the original NBT (iDrive 4), as an add-on to
