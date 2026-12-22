@@ -4,6 +4,12 @@
 #include "sec.h"
 #include "crypto.h"
 #include "ap.h"
+#ifndef BEACON_WORK   /* rtw88; for the rtw89 driver ../src89/main.h has its own */
+#define BEACON_WORK(d) (&(d)->update_beacon_work)
+#define BA_RX(d, sta, tid, on, ssn, size) do { } while (0)
+#define BA_TX(d, sta, on, size) do { } while (0)
+#define RATE_REPORT(sta) (&((struct rtw_sta_info *)(sta)->drv_priv)->ra_report)
+#endif
 
 #define MAX_STA 4
 enum { FREE, AUTH, ASSOC, WAIT_M4, JOINED };
@@ -122,7 +128,7 @@ static void set_tim(struct rtw_dev *d, struct station *s, bool on)
     if (s->tim == on) return;
     s->tim = on;
     for (i = 0; i < MAX_STA; ++i) differ |= g_sta[i].tim != g_sta[i].tim_shown;
-    if (differ) compat_queue(&d->update_beacon_work, 60); else compat_cancel(&d->update_beacon_work);
+    if (differ) compat_queue(BEACON_WORK(d), 60); else compat_cancel(BEACON_WORK(d));
 }
 
 static void ba_end(struct reorder *r)
@@ -429,11 +435,11 @@ static void action(struct rtw_dev *d, struct station *s, const u8 *b, unsigned n
     if (n < 6 || b[0] != 3) return;
     if (b[1] == 2) {   /* DELBA: bit 11: 1 the one who sends the frames ends it */
         unsigned tid = b[3] >> 4;
-        if ((b[3] & 8) && tid < 8) { ba_flush(d, s, tid); ba_end(&s->ba[tid]); } else if (!(b[3] & 8) && !tid) s->tx_ba = false;
+        if ((b[3] & 8) && tid < 8) { ba_flush(d, s, tid); ba_end(&s->ba[tid]); BA_RX(d, &s->sta, tid, false, 0, 0); } else if (!(b[3] & 8) && !tid) { s->tx_ba = false; BA_TX(d, &s->sta, false, 0); }
         return;
     }
     if (b[1] == 1 && n >= 9) {   /* the answer to ours */
-        if (b[2] == 1 && !(b[5] >> 2 & 15)) { s->tx_ba = !b[3] && !b[4]; printf("station %d: our A-MPDU %s\n", s->sta.aid, s->tx_ba ? "accepted" : "declined"); fflush(stdout); }
+        if (b[2] == 1 && !(b[5] >> 2 & 15)) { s->tx_ba = !b[3] && !b[4]; BA_TX(d, &s->sta, s->tx_ba, (u16)(b[5] | b[6] << 8) >> 6); printf("station %d: our A-MPDU %s\n", s->sta.aid, s->tx_ba ? "accepted" : "declined"); fflush(stdout); }
         return;
     }
     if (n < 9 || b[1] != 0) return;
@@ -441,7 +447,7 @@ static void action(struct rtw_dev *d, struct station *s, const u8 *b, unsigned n
         unsigned tid = b[3] >> 2 & 15, size = (unsigned)(b[3] | b[4] << 8) >> 6; u16 par;
         struct reorder *r = &s->ba[tid];
         if (!size || size > BA_SIZE) size = BA_SIZE;
-        ba_flush(d, s, tid); ba_end(r); r->on = true; r->head = (u16)(b[7] | b[8] << 8) >> 4;
+        ba_flush(d, s, tid); ba_end(r); r->on = true; r->head = (u16)(b[7] | b[8] << 8) >> 4; BA_RX(d, &s->sta, tid, true, r->head, (u16)size);
         par = (u16)(2 | tid << 2 | size << 6);
         skb = mgmt(s->sta.addr, 0xd0, 9);
         p = skb->data + 24; p[0] = 3; p[1] = 1; p[2] = b[2]; p[5] = (u8)par; p[6] = (u8)(par >> 8);
@@ -563,7 +569,7 @@ void ap_rates(char *b, unsigned n)
     for (e = 0; e < 3; ++e) for (r = 0; r < 16; ++r) for (w = 0; w < 3; ++w)
         if (g_rx_rate[e][r][w] * 50 > g_rx_data && k + 40 < n) k += (unsigned)snprintf(b + k, n - k, " %s%d/%dMHz %u%%", kind[e], r, mhz[w], g_rx_rate[e][r][w] * 100 / g_rx_data);
     for (i = 0; i < MAX_STA; ++i) if (g_sta[i].state == JOINED && k + 60 < n) {
-        const struct rtw_ra_report *q = &((struct rtw_sta_info *)g_sta[i].sta.drv_priv)->ra_report;
+        const struct rtw_ra_report *q = RATE_REPORT(&g_sta[i].sta);
         k += (unsigned)snprintf(b + k, n - k, "; to a phone: %s%u bw%d", q->txrate.flags ? "MCS" : "older ", q->txrate.flags ? q->txrate.mcs : q->txrate.legacy, q->txrate.bw);
     }
     memset(g_rx_rate, 0, sizeof(g_rx_rate)); g_rx_data = g_rx_retry = 0;
@@ -617,5 +623,5 @@ void ap_beacon_test(struct rtw_dev *d, unsigned every)
     if (now - last < every) return;
     last = now;
     for (i = 0; i < 6; ++i) send(d, NULL, announce(nobody, NULL));
-    compat_queue(&d->update_beacon_work, 0);
+    compat_queue(BEACON_WORK(d), 0);
 }

@@ -14,7 +14,7 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -qy dash ksh ffmpeg
       - run: python3 tools/get_deps.py
       - name: Programs for the car
-        run: ./build.sh && sha256sum build/aabt build/btlink build/nbtwifi build/nbtwifi-aa build/touchpad build/langas build/*/libusbdi.so.2 build/plugin/*.so
+        run: ./build.sh && sha256sum build/aabt build/btlink build/nbtwifi build/nbtwifi-aa build/nbtwifi89 build/nbtwifi89-aa build/touchpad build/langas build/*/libusbdi.so.2 build/plugin/*.so
       - name: Bluetooth and Wi-Fi programs
         run: CC=clang tests/programs.sh
       - name: Touch pad program

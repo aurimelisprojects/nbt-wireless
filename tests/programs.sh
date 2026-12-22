@@ -5,7 +5,7 @@ cd "$(dirname "$0")"; T=$PWD/build; mkdir -p $T; W=../src/wifi; L=../deps/lwip/s
 DEF="-std=gnu11 -D_GNU_SOURCE -D_DARWIN_C_SOURCE -g -O1 -w -fno-strict-aliasing -fsanitize=address,undefined"; INC="-I$W/compat -I$W/rtw88 -I$W/src"
 OK() { if [ "$1" = 0 ]; then echo "  ok   $2"; else bad=$((bad+1)); echo "BAD    $2"; fi; }
 
-# ---- Wi-Fi: six programs, compiled and run at the same time
+# ---- Wi-Fi: eight programs, compiled and run at the same time
 ap() { $CC $DEF $INC wifi/ap_test.c $W/src/crypto.c -o $T/ap_test && $T/ap_test; }
 link() { local l= f; for f in init def mem memp netif pbuf tcp tcp_in tcp_out timeouts inet_chksum ip ipv6/ethip6 ipv6/icmp6 ipv6/inet6 ipv6/ip6 ipv6/ip6_addr ipv6/nd6; do l="$l $L/core/$f.c"; done
   $CC $DEF -fno-sanitize=alignment $INC -I$W/src/lwip -I$L/include wifi/link_test.c $W/src/testnet.c $l $L/netif/ethernet.c -o $T/link_test && $T/link_test; }
@@ -13,6 +13,13 @@ usb() { $CC -std=gnu11 -D_GNU_SOURCE -D_DARWIN_C_SOURCE -g -O1 -w '-D_Static_ass
 hci() { $CC $DEF $INC wifi/hci_test.c $W/src/compat.c -o $T/hci_test && $T/hci_test; }
 fw() { $CC $DEF $INC wifi/fw_test.c $W/src/compat.c -o $T/fw_test && $T/fw_test $T ../deps; }
 channel() { $CC $DEF $INC wifi/channel_test.c -o $T/channel_test && $T/channel_test; }
+# the TX10UB Nano's program as a whole (nbtwifi89: rtw89 driver, firmware, access point) with a make-believe adapter and phone, on 5 and on 2.4 GHz
+build89() { local s= f; mkdir -p $T/w89; for f in util efuse regd sar cam chan ser ps coex phy fw mac mac80211 core rtw8851b rtw8851b_table rtw8851b_rfk rtw8851b_rfk_table; do s="$s $W/rtw89/$f.c"; done
+  for f in compat89 hci89_usb ops89 nbtwifi89; do s="$s $W/src89/$f.c"; done; for f in compat crypto ap testnet; do s="$s $W/src/$f.c"; done
+  for f in $s wifi/chip89_test.c; do m=; [ "${f##*/}" = nbtwifi89.c ] && m=-Dmain=wifi_main; echo "$m -c $f -o $T/w89/$(basename $f .c)-$(basename $(dirname $f)).o"; done |
+    CC=$CC F="$DEF -fno-sanitize=alignment -DNBT_RTW89 -DCONFIG_RTW89_DEBUGMSG -I$W/src89 -I$W/compat89 -I$W/compat -I$W/rtw89 -I$W/src" xargs -P ${JOBS:-6} -I{} sh -c '$CC $F {}' && $CC $DEF $T/w89/*.o -o $T/chip89_test; }
+chip89() { $T/chip89_test ../deps $1; }
+rm -rf $T/w89; build89 > $T/build89.txt 2>&1 & p_build89=$!
 for x in ap link usb hci fw channel; do $x > $T/$x.txt 2>&1 & eval "p_$x=$!"; done
 
 # ---- does aabt give the NBT its IAP back exactly as Connectivity registers it
@@ -36,4 +43,9 @@ K m 0 "other " "a Mac"; K n 0 "other " "the services are not known yet"; K iiam 
 $T/sim_who i | grep -qx 'iphone=00:AB:22:33:44:55'; OK $? "the address in capitals"
 
 for x in ap link usb hci fw channel; do v=p_$x; wait ${!v}; r=$?; echo "== wifi: $x"; cat $T/$x.txt; OK $r "$x"; done
+if wait $p_build89; then for c in 36 6; do chip89 $c > $T/chip89-$c.txt 2>&1 & eval "p_c$c=$!"; done
+  for c in 36 6; do v=p_c$c; wait ${!v}; r=$?; echo "== wifi: the TX10UB Nano's program, channel $c"; grep -E '^( +ok|BAD|ALL|=|[0-9]+ BAD)|ERROR|runtime error' $T/chip89-$c.txt; OK $r "chip89, channel $c"; done
+  python3 -c 'import sys; sys.path.insert(0, ".."); sys.dont_write_bytecode = True; import install; h = install.how_far(open(sys.argv[1], errors="replace").read(), ""); print("       ", *["%s: %s." % (w, d) for w, y, d in h if y]); sys.exit(0 if [y for w, y, d in h][1:4] == [True] * 3 else 1)' $T/chip89-36.txt
+  OK $? "install.py report understands what the program prints"
+else cat $T/build89.txt; OK 1 "nbtwifi89 for the test does not compile"; fi
 [ $bad = 0 ] && echo "PROGRAMS GOOD" || echo "PROGRAMS: $bad ERRORS"; [ $bad = 0 ]

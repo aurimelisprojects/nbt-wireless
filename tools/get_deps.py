@@ -64,6 +64,8 @@ def main():
         unpack(zipfile.ZipFile(io.BytesIO(data)).extractall, top, "lwip")
     if not have("nbt_native_service.c"):      # only for the tests: how the host program finds phones
         put("nbt_native_service.c", get(UPSTREAM + "src/android_auto/nbt_native_service.c", "ed5a910ae62e17a95f91aadcfbb9ef0a412182572a8c709a2d1df0c4fd2cda6d"))
+    if not have("rtw8851b_fw.bin"):           # the TX10UB Nano's; also for the tests, which let the driver send it to a make-believe chip
+        put("rtw8851b_fw.bin", get(LINUX_FIRMWARE + "rtw89/rtw8851b_fw.bin", "945c854d7cf69dd97bf1da0181b011787d9b3c5d59c47e8b9dbea4eb4eee170b"))
     if not tests:
         for name, sha in PLUGIN:              # the iDrive plugin of nbt-aacp, PolyForm Noncommercial 1.0.0: src/plugin/ changes it
             if not have("nbt-aacp/src/idrive/" + name):

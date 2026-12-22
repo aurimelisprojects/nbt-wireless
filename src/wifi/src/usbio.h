@@ -1,8 +1,15 @@
 /* Access to the adapter's USB pipes (QNX: usbio_qnx.c). */
 #ifndef USBIO_H
 #define USBIO_H
-enum { USBIO_8821A, USBIO_8812A, USBIO_8822B, USBIO_8723D };   /* the adapter's chip, by its USB ID */
-struct usbio_info { int high_speed; unsigned char in, out[4]; int n_out; unsigned vendor, device; int chip; };
+enum { USBIO_8821A, USBIO_8812A, USBIO_8822B, USBIO_8723D, USBIO_8851B };   /* the adapter's chip, by its USB ID */
+#ifdef NBT_RTW89          /* nbtwifi89: the RTL8851BU has 7 endpoints to send, and registers above 0xffff (wIndex) */
+#define USBIO_N_OUT 7
+#define USBIO_INDEX(addr) ((unsigned short)((addr) >> 16))
+#else
+#define USBIO_N_OUT 4
+#define USBIO_INDEX(addr) 0
+#endif
+struct usbio_info { int high_speed; unsigned char in, out[USBIO_N_OUT]; int n_out; unsigned vendor, device; int chip; };
 int usbio_open(struct usbio_info *info);
 void usbio_close(void);
 /* vendor request 5; bytes moved or a negative number */

@@ -13,16 +13,17 @@ Required Notice: Copyright (c) 2026 the nbt-wireless contributors
 
 ## GPLv3 parts
 
-The Wi-Fi programs `nbtwifi` and `nbtwifi-aa` and the stand-in library built from `src/usb-shim/usbshim.c` are licensed under
+The Wi-Fi programs `nbtwifi`, `nbtwifi-aa`, `nbtwifi89` and `nbtwifi89-aa` and the stand-in library built from `src/usb-shim/usbshim.c` are licensed under
 the GNU General Public License version 3 ([licenses/GPL-3.0.txt](licenses/GPL-3.0.txt), `SPDX-License-Identifier: GPL-3.0-only`).
 The reason: `src/wifi/src/carlink.c` does in C what the host project's GPLv3 `radxa/nbt-bridge.py` (its
 `docs/WIRELESS-BRIDGE.md`, Copyright (C) 2026 Valentin Radu) does on a bridge board, and `usbshim` is loaded into the host
 project's GPLv3 `nbt_carplay`.
 
-These files of ours are under the GPLv3 (the folders as `./build.sh` compiles them into `nbtwifi` and `nbtwifi-aa`):
+These files of ours are under the GPLv3 (the folders as `./build.sh` compiles them into these programs):
 
 - `src/wifi/src/**`, except `src/wifi/src/hci_usb.c` (BSD-3-Clause, see [rtw88](#rtw88))
-- `src/wifi/compat/**`
+- `src/wifi/src89/**`, except `src/wifi/src89/hci89_usb.c` (BSD-3-Clause, see [rtw89](#rtw89))
+- `src/wifi/compat/**`, `src/wifi/compat89/**`
 - `src/wifi/qnx/**`
 - `src/usb-shim/usbshim.c`
 - `tests/wifi/*.c` (they are compiled together with the files above)
@@ -33,7 +34,7 @@ available under **either licence, at your choice**:
 - `src/wifi/usbdi.h` (also in `aashim`, the stand-in library for Android Auto, from `src/usb-shim/aashim.c`)
 - `src/wifi/start.S` (the start code of every program: also `aabt`, `btlink`, `touchpad` and `langas`)
 
-rtw88 (BSD-3-Clause) and lwIP (BSD) inside these programs keep their own licences, see below; both are compatible with the GPL.
+rtw88 and rtw89 (BSD-3-Clause) and lwIP (BSD) inside these programs keep their own licences, see below; both are compatible with the GPL.
 
 Copyright (C) 2026 the nbt-wireless contributors
 
@@ -84,15 +85,24 @@ tried again up to 5 times, and beacons are held back meanwhile on USB too, unles
 `src/wifi/src/hci_usb.c` is BSD-3-Clause as well: written after rtw88's `usb.c`, Copyright(c) 2018-2019 Realtek Corporation
 (see its header).
 
+## rtw89
+
+`src/wifi/rtw89/` holds the files of the Linux kernel's driver for Realtek 802.11ax chips that the RTL8851BU needs, from Linux v6.18.70,
+"GPL-2.0 OR BSD-3-Clause", used here under the BSD-3-Clause: [licenses/rtw89-BSD-3-Clause.txt](licenses/rtw89-BSD-3-Clause.txt).
+Copyright(c) Realtek Corporation. Not changed by us. It is compiled into `nbtwifi89` and `nbtwifi89-aa`.
+
+`src/wifi/src89/hci89_usb.c` is BSD-3-Clause as well: written after rtw89's `usb.c`, Copyright(c) 2025 Realtek Corporation
+(see its header).
+
 ## lwIP
 
-`nbtwifi` and `nbtwifi-aa` contain lwIP 2.2.1 (<https://savannah.nongnu.org/projects/lwip>), BSD licence. All copyright holders
+`nbtwifi`, `nbtwifi-aa`, `nbtwifi89` and `nbtwifi89-aa` contain lwIP 2.2.1 (<https://savannah.nongnu.org/projects/lwip>), BSD licence. All copyright holders
 of the lwIP files that are compiled in, and the licence texts: [licenses/lwIP.txt](licenses/lwIP.txt). It is downloaded by
 `tools/get_deps.py`.
 
 ## Realtek firmware
 
-The adapter needs the firmware for its chip: `rtw8821a_fw.bin`, `rtw8812a_fw.bin`, `rtw8822b_fw.bin` or `rtw8723d_fw.bin`. They are not in this repository: `tools/get_deps.py`
+The adapter needs the firmware for its chip: `rtw8821a_fw.bin`, `rtw8812a_fw.bin`, `rtw8822b_fw.bin`, `rtw8723d_fw.bin` or `rtw8851b_fw.bin`. They are not in this repository: `tools/get_deps.py`
 downloads them, unmodified and with their licence (`LICENCE.rtlwifi_firmware.txt`), from
 [linux-firmware](https://gitlab.com/kernel-firmware/linux-firmware) at its tag `20261124`. The zip of a release contains them and the licence text, and the
 licence text is installed beside the firmware. Do not pass the firmware on without that text.

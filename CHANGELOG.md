@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- **The TP-Link Archer TX10UB Nano (`3625:010b`, chip RTL8851BU) is taken**, only this one adapter with that chip. It has a Wi-Fi program of its
+  own, `nbtwifi89` (`nbtwifi89-aa` for Android Auto), with the Linux driver `rtw89` from Linux v6.18.70 and the firmware `rtw8851b_fw.bin`; the
+  controller starts it when it finds this USB ID. The programs for all other adapters are the same as without it, byte for byte. **Never run with
+  a real adapter:** the tests let the whole program (driver, firmware, access point) work with a make-believe chip and phone.
+  About 3 MB more on the NBT's disk.
 - More USB Wi-Fi adapters are recognised, no longer `2357:011e` only. The README lists every USB ID with its
   status and says how to try an adapter and report it:
   - the 26 USB IDs of the RTL8821AU driver's list (the chip of the Archer T2U Nano: same driver, same firmware);
@@ -20,7 +25,7 @@
 - The controller and `install.py check` now want the adapter's vendor and product in one and the same device of the USB list (before, anywhere
   in the list). `check` shows the ID it found, and which other devices are plugged in when it found none.
 - `tools/adapter_ids.py`: the lists in the Wi-Fi program, the controller and the installer must equal the drivers'.
-- `install.py` installs the firmware of all four chips (about 240 KB more on the NBT's disk).
+- `install.py` installs the firmware of the other three chips too (about 240 KB more on the NBT's disk).
 - `install.py report`: one text file, `logs/report-<date>.txt`, to attach to a post: how far the Wi-Fi came (adapter found, chip started,
   network announced, phone joined, picture), the USB devices, the Wi-Fi program's and the controller's logs, the last two sessions and the
   names of crash files. Bluetooth and Wi-Fi addresses, the Wi-Fi password and name, VINs, telephone numbers and e-mails are replaced; the logs

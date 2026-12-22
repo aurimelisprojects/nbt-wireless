@@ -16,15 +16,15 @@ int sem_init(sem_t *, int, unsigned); int sem_post(sem_t *); int sem_timedwait_m
 struct xfer { struct usbd_urb *urb; unsigned char *buf; volatile int done; u32 status, got; sem_t *sem; int pipe, counted; unsigned long long at; volatile unsigned long long end; };
 static struct usbd_connection *g_conn;
 static struct usbd_device *g_dev;
-static struct usbd_pipe *g_ctl, *g_in, *g_out[4];
-static unsigned char g_out_ep[4];
+static struct usbd_pipe *g_ctl, *g_in, *g_out[USBIO_N_OUT];
+static unsigned char g_out_ep[USBIO_N_OUT];
 static int g_n_out;
 static struct usbd_urb *g_ctl_urb;
 static unsigned char *g_ctl_buf;
 static struct xfer g_rx[N_IN], g_tx;
 #define TXQ_SIZE 4096
 static struct xfer g_txq[USBIO_TXQ];
-static unsigned long long g_moved[4];   /* when the endpoint last finished something, or began after a rest */
+static unsigned long long g_moved[USBIO_N_OUT];   /* when the endpoint last finished something, or began after a rest */
 unsigned usbio_tx_bad, usbio_rx_bad, usbio_tx_full, usbio_tx_longest, usbio_tx_seen;
 static unsigned g_head;
 static sem_t g_rx_sem, g_tx_sem, g_txq_sem;
@@ -34,6 +34,7 @@ static usbd_instance g_inst;
 /* The adapters we drive, by chip: the USB IDs of rtw88/rtw8821au.c, rtw8812au.c, rtw8822bu.c and rtw8723du.c, in their order
  * (tools/adapter_ids.py compares the lists). Only 2357:011e was tried in a car; no RTL8812AU, RTL8822BU or RTL8723DU adapter was
  * ever run with this program. */
+#ifndef NBT_RTW89
 static const u16 g_ids_8821a[][2] = {
     { 0x0bda, 0x0811 }, { 0x0bda, 0x0820 }, { 0x0bda, 0x0821 }, { 0x0bda, 0x8822 }, { 0x0bda, 0x0823 }, { 0x0bda, 0xa811 },
     { 0x0411, 0x0242 }, { 0x0411, 0x029b }, { 0x04bb, 0x0953 }, { 0x056e, 0x4007 }, { 0x056e, 0x400e }, { 0x056e, 0x400f },
@@ -60,15 +61,26 @@ static const u16 g_ids_8822b[][2] = {
 static const u16 g_ids_8723d[][2] = {
     { 0x0bda, 0xd723 }, { 0x7392, 0xd611 },
 };
+#else
+/* nbtwifi89, the program with the rtw89 driver: the TP-Link Archer TX10UB Nano and nothing else. The driver knows more adapters with this
+ * chip; none of them is taken here. Never run with the adapter. */
+static const u16 g_ids_8851b[][2] = {
+    { 0x3625, 0x010b },
+};
+#endif
 static int g_exact;   /* the controller named the adapter (NBTWIFI_ADAPTER): the USB library is asked for that one only */
-/* which chip the adapter has (USBIO_8821A, USBIO_8812A, USBIO_8822B, USBIO_8723D), -1: not one of ours */
+/* which chip the adapter has (USBIO_8821A, USBIO_8812A, USBIO_8822B, USBIO_8723D, USBIO_8851B), -1: not one of ours */
 static int listed(u32 v, u32 p)
 {
     unsigned k;
+#ifdef NBT_RTW89
+    for (k = 0; k < sizeof(g_ids_8851b) / sizeof(*g_ids_8851b); ++k) if (v == g_ids_8851b[k][0] && p == g_ids_8851b[k][1]) return USBIO_8851B;
+#else
     for (k = 0; k < sizeof(g_ids_8821a) / sizeof(*g_ids_8821a); ++k) if (v == g_ids_8821a[k][0] && p == g_ids_8821a[k][1]) return USBIO_8821A;
     for (k = 0; k < sizeof(g_ids_8812a) / sizeof(*g_ids_8812a); ++k) if (v == g_ids_8812a[k][0] && p == g_ids_8812a[k][1]) return USBIO_8812A;
     for (k = 0; k < sizeof(g_ids_8822b) / sizeof(*g_ids_8822b); ++k) if (v == g_ids_8822b[k][0] && p == g_ids_8822b[k][1]) return USBIO_8822B;
     for (k = 0; k < sizeof(g_ids_8723d) / sizeof(*g_ids_8723d); ++k) if (v == g_ids_8723d[k][0] && p == g_ids_8723d[k][1]) return USBIO_8723D;
+#endif
     return -1;
 }
 static int hex4(const char *s, u32 *v)
@@ -173,7 +185,7 @@ int usbio_open(struct usbio_info *info)
             if ((e[3] & 3) != 2) continue;   /* bmAttributes: bulk */
             if (e[4] == 0 && (e[5] & 7) == 2) info->high_speed = 1;   /* 512-byte packets */
             if (e[2] & 0x80) { if (!g_in) { rc = usbd_open_pipe(g_dev, e, &g_in); info->in = e[2]; } }
-            else if (g_n_out < 4) { rc = usbd_open_pipe(g_dev, e, &g_out[g_n_out]); if (!rc) g_out_ep[g_n_out++] = e[2]; }
+            else if (g_n_out < USBIO_N_OUT) { rc = usbd_open_pipe(g_dev, e, &g_out[g_n_out]); if (!rc) g_out_ep[g_n_out++] = e[2]; }
         }
         if (!rc || again) break;
         printf("usb: bulk pipe: %s, selecting the interface first\n", strerror(rc));
@@ -183,7 +195,7 @@ int usbio_open(struct usbio_info *info)
     }
     if (rc) return fail("bulk pipe", rc);
     info->n_out = g_n_out;
-    memcpy(info->out, g_out_ep, 4);
+    memcpy(info->out, g_out_ep, USBIO_N_OUT);
     g_tx.urb = usbd_alloc_urb(0); g_tx.buf = usbd_alloc(OUT_SIZE); g_tx.sem = &g_tx_sem;
     if (!g_in || !g_n_out || !g_ctl_urb || !g_ctl_buf || !g_tx.urb || !g_tx.buf) return fail("pipes or memory", -1);
     for (i = 0; i < USBIO_TXQ; ++i) {
@@ -214,7 +226,7 @@ int usbio_reg(int read, unsigned addr, void *buf, unsigned len)
     int rc;
     if (g_gone || len > 64) return -1;
     if (read) memset(g_ctl_buf, 0, len); else memcpy(g_ctl_buf, buf, len);
-    usbd_setup_vendor(g_ctl_urb, read ? URB_DIR_IN | URB_SHORT_XFER_OK : URB_DIR_OUT, 5, read ? 0xc0 : 0x40, (u16)addr, 0, g_ctl_buf, len);
+    usbd_setup_vendor(g_ctl_urb, read ? URB_DIR_IN | URB_SHORT_XFER_OK : URB_DIR_OUT, 5, read ? 0xc0 : 0x40, (u16)addr, USBIO_INDEX(addr), g_ctl_buf, len);
     rc = usbd_io(g_ctl_urb, g_ctl, 0, 0, 1000);
     usbd_urb_status(g_ctl_urb, &st, &got);
     if (rc) return -rc;
@@ -238,7 +250,7 @@ int usbio_out(unsigned char ep, const void *buf, unsigned len)
 static void txq_check(void)
 {
     unsigned long long now = now_ms();
-    int i, p, busy[4] = { 0 };
+    int i, p, busy[USBIO_N_OUT] = { 0 };
     for (i = 0; i < USBIO_TXQ; ++i) {
         struct xfer *x = &g_txq[i];
         if (!x->done) { ++busy[x->pipe]; continue; }

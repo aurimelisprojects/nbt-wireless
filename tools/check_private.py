@@ -17,7 +17,7 @@ with case ignored; the optional "allow" is a literal: a match that lies inside a
 Findings are printed as "file:line: what", never the value itself: the log of a public repository is public."""
 import configparser, os, re, subprocess, sys
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKIP = re.compile(r"^(src/wifi/rtw88/|LICENSE$|licenses/|src/langas/langas-[a-z]+\.bin$)")      # langas-*.bin: H.264 pictures, whose bytes once look like an e-mail
+SKIP = re.compile(r"^(src/wifi/rtw8[89]/|LICENSE$|licenses/|src/langas/langas-[a-z]+\.bin$)")      # langas-*.bin: H.264 pictures, whose bytes once look like an e-mail
 LIST = ".private-words"
 # made-up addresses that the tests and the documentation use
 MADE_UP = re.compile(r"^(00:11:22:33:44:55|66:77:88:99:AA:(BB|CC)|0[0-9D%]:AB:22:33:44:55|00:99:22:33:44:55|([0-9A-F]{2})(:\3){5}|0[02]:([0-9A-F]{2})(:\5){4}|02:00:00:00:00:01)$", re.I)

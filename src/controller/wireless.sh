@@ -44,7 +44,7 @@ DEBUG=$R/nbt-adapter-debug
 USBNAME=/bin/usb
 # the USB Wi-Fi adapters that nbtwifi drives, vendor:product as "usb" shows them. On one line, the
 # only list here: the stand-in for "usb" below gets it too
-ADAPTERS="0bda:0811 0bda:0820 0bda:0821 0bda:8822 0bda:0823 0bda:a811 0411:0242 0411:029b 04bb:0953 056e:4007 056e:400e 056e:400f 0846:9052 0e66:0023 2001:3314 2001:3318 2019:ab32 20f4:804b 2357:011e 2357:011f 2357:0120 3823:6249 7392:a811 7392:a812 7392:a813 7392:b611 0bda:8812 0bda:881a 0bda:881b 0bda:881c 0409:0408 0411:025d 04bb:0952 050d:1106 050d:1109 0586:3426 0789:016e 07b8:8812 0846:9051 0b05:17d2 0df6:0074 0e66:0022 1058:0632 13b1:003f 148f:9097 1740:0100 2001:330e 2001:3313 2001:3315 2001:3316 2019:ab30 20f4:805b 2357:0101 2357:0103 2357:010d 2357:010e 2357:010f 2357:0122 2604:0012 7392:a822 0bda:b812 0bda:b82c 0bda:2102 7392:b822 7392:c822 7392:d822 7392:e822 7392:f822 0bda:b81a 0b05:1841 0b05:184c 0b05:19aa 0b05:1870 0b05:1874 2001:331e 2001:331c 2001:331f 13b1:0043 13b1:0045 2357:012d 2357:0138 2357:0115 2357:012e 2357:0116 2357:0117 0846:9055 0e66:0025 04ca:8602 20f4:808a 20f4:805a 056e:4011 2c4e:0107 2c4e:010a 2001:3322 0bda:d723 7392:d611"
+ADAPTERS="0bda:0811 0bda:0820 0bda:0821 0bda:8822 0bda:0823 0bda:a811 0411:0242 0411:029b 04bb:0953 056e:4007 056e:400e 056e:400f 0846:9052 0e66:0023 2001:3314 2001:3318 2019:ab32 20f4:804b 2357:011e 2357:011f 2357:0120 3823:6249 7392:a811 7392:a812 7392:a813 7392:b611 0bda:8812 0bda:881a 0bda:881b 0bda:881c 0409:0408 0411:025d 04bb:0952 050d:1106 050d:1109 0586:3426 0789:016e 07b8:8812 0846:9051 0b05:17d2 0df6:0074 0e66:0022 1058:0632 13b1:003f 148f:9097 1740:0100 2001:330e 2001:3313 2001:3315 2001:3316 2019:ab30 20f4:805b 2357:0101 2357:0103 2357:010d 2357:010e 2357:010f 2357:0122 2604:0012 7392:a822 0bda:b812 0bda:b82c 0bda:2102 7392:b822 7392:c822 7392:d822 7392:e822 7392:f822 0bda:b81a 0b05:1841 0b05:184c 0b05:19aa 0b05:1870 0b05:1874 2001:331e 2001:331c 2001:331f 13b1:0043 13b1:0045 2357:012d 2357:0138 2357:0115 2357:012e 2357:0116 2357:0117 0846:9055 0e66:0025 04ca:8602 20f4:808a 20f4:805a 056e:4011 2c4e:0107 2c4e:010a 2001:3322 0bda:d723 7392:d611 3625:010b"
 LIBS=/lib:/usr/lib:/opt/sys/lib:/opt/conn/lib
 TMPDIR=$R   # here-docs: the NBT has no writable /tmp; not exported, BMW's program must not inherit it
 STABLE=180   # seconds after which a start, or a session, counts as survived
@@ -192,6 +192,12 @@ adapter() {
     ui=$ui:${ub%%[!0-9a-f]*}
     case " $ADAPTERS " in *" $ui "*) ADAPTER=$ui; return 0 ;; esac
   done
+}
+
+# the Wi-Fi program for ADAPTER: nbtwifi, or nbtwifi89 for the TP-Link Archer TX10UB Nano, whose
+# chip needs another driver. Each has a second one for Android Auto: the same name and -aa
+prog() {
+  case $ADAPTER in 3625:010b) WIFI=$H/nbtwifi89 ;; *) WIFI=$H/nbtwifi ;; esac
 }
 
 # an iPhone, or Android Auto running
@@ -716,8 +722,9 @@ begin_aa() {
   AA=1
   rm -f $W/st $U/aa
   [ -f $W/wifi.log ] && mv -f $W/wifi.log $W/wifi.prev
-  [ -x $H/nbtwifi-aa ] && [ -f $H/aashim/libusbdi.so.2 ] ||
-    { say "missing: nbtwifi-aa or aashim"; return 1; }
+  prog
+  [ -x $WIFI-aa ] && [ -f $H/aashim/libusbdi.so.2 ] ||
+    { say "missing: ${WIFI##*/}-aa or aashim"; return 1; }
   BTAA=
   [ -x $H/aabt ] && BTAA=1
   (
@@ -730,7 +737,7 @@ begin_aa() {
     [ -n "$BTAA" ] && export NBTWIFI_AA_NOHUS=1
     (
       echo 'exec 2>&1; echo $$ > wifi.pid; exec "$@"' | cat > go.sh
-      sh go.sh $H/nbtwifi-aa carplay "$SSID" "$CHANNEL" 864000 $CAR
+      sh go.sh $WIFI-aa carplay "$SSID" "$CHANNEL" 864000 $CAR
     ) | listen
   ) </dev/null >/dev/null 2>&1 &
   await 25 up aa aarun || { no "the Wi-Fi part did not start"; return 1; }
@@ -1015,13 +1022,14 @@ begin() {
       sleep 1
     done
   fi
+  prog
   (
     cd $W
     export LD_LIBRARY_PATH=$LIBS NBTWIFI_FW=$H NBTWIFI_PASS="$PASS" NBTWIFI_ADAPTER=$ADAPTER
     [ -f $DEBUG ] && export NBTWIFI_DEBUG=1
     (
       echo 'exec 2>&1; echo $$ > wifi.pid; exec "$@"' | cat > go.sh
-      sh go.sh $H/nbtwifi carplay "$SSID" "$CHANNEL" 864000 $CAR
+      sh go.sh $WIFI carplay "$SSID" "$CHANNEL" 864000 $CAR
     ) | listen
   ) </dev/null >/dev/null 2>&1 &
   await 25 up || { no "the Wi-Fi part did not start"; return 1; }

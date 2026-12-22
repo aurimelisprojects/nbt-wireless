@@ -9,6 +9,9 @@ places are compared with them; each has to hold its list exactly once, in this f
   install.py                     ADAPTERS = "0bda:0811 0bda:0820 ...".split()      table after table as usbio_qnx.c has them; the
                                                                                    installer the same
 
+One more driver is there, src/wifi/rtw89/rtw8851bu.c, for one adapter only (ONLY below): its table names more adapters with that chip,
+and they are not taken. g_ids_8851b and the two lines have to hold the IDs of ONLY, and the driver has to know them.
+
 And install.py has to install the firmware of every chip (the file that the chip's rtw<chip>.c names): ("build/rtw8821a_fw.bin", ...
 
   python3 tools/adapter_ids.py [--list] [folder]     folder: a copy of the repository, by default this one. Exit code 1 when
@@ -18,8 +21,9 @@ And install.py has to install the firmware of every chip (the file that the chip
 Does it notice damage: python3 tests/adapter_ids_test.py"""
 import os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-RTW88, C, SH, PY = "src/wifi/rtw88", "src/wifi/src/usbio_qnx.c", "src/controller/wireless.sh", "install.py"
+RTW88, RTW89, C, SH, PY = "src/wifi/rtw88", "src/wifi/rtw89", "src/wifi/src/usbio_qnx.c", "src/controller/wireless.sh", "install.py"
 ID = re.compile(r"[0-9a-f]{4}:[0-9a-f]{4}")                       # as the controller and the installer compare them: small letters
+ONLY = {"8851b": ["3625:010b"]}                                   # the drivers in rtw89, and what is taken of their tables: the TX10UB Nano
 PAIR = r"\{\s*0[xX]([0-9A-Fa-f]{1,4})\s*,\s*0[xX]([0-9A-Fa-f]{1,4})\s*\}"
 
 
@@ -38,9 +42,12 @@ def times(n): return "the list is not there" if not n else "the list is there %d
 
 def drivers(root):
     """the drivers that are there: {chip: file}, 8821a -> src/wifi/rtw88/rtw8821au.c"""
-    try: names = sorted(os.listdir(os.path.join(root, RTW88)))
-    except OSError: names = []
-    return {m[1]: RTW88 + "/" + x for x in names for m in [re.fullmatch(r"rtw(\w+)u\.c", x)] if m}
+    d = {}
+    for folder in (RTW88, RTW89):
+        try: names = sorted(os.listdir(os.path.join(root, folder)))
+        except OSError: names = []
+        d.update({m[1]: folder + "/" + x for x in names for m in [re.fullmatch(r"rtw(\w+)u\.c", x)] if m})
+    return d
 
 
 def number(root, word):
@@ -61,7 +68,12 @@ def driver(root, name):
     if len(re.findall(r"\bUSB_DEVICE\w*\s*\(", text)) != len(ids): raise Bad("an entry of the driver's table is written in a way that this tool does not understand")
     twice = [x for x in dict.fromkeys(ids) if ids.count(x) > 1]
     if twice: raise Bad("twice in the driver's table: " + " ".join(twice))
-    return ids
+    if not name.startswith(RTW89): return ids
+    only = ONLY.get(re.search(r"rtw(\w+)u\.c$", name)[1])
+    if not only: raise Bad("a driver in rtw89 of which nothing is taken: ONLY in this tool does not name it")
+    gone = [x for x in only if x not in ids]
+    if gone: raise Bad("the driver does not know " + " ".join(gone))
+    return only
 
 
 def tables(text, chips):
@@ -103,10 +115,13 @@ def differences(ids, want, order=True):
 def firmware(root, chips, installer):
     """the firmware files that install.py does not install: the chip's rtw<chip>.c names its file, FILES of install.py has to hold it"""
     d = []
-    for chip in chips:
-        m = re.search(r'\.fw_name\s*=\s*"(?:[^"/]*/)*([\w.-]+)"', code(read(root, "%s/rtw%s.c" % (RTW88, chip)) if os.path.isfile(os.path.join(root, RTW88, "rtw%s.c" % chip)) else ""))
-        if not m: d.append("rtw%s.c names no firmware" % chip)
-        elif not re.search(r'\(\s*"build/%s"\s*,\s*"%s"\s*,' % (re.escape(m[1]), re.escape(m[1])), installer): d.append("FILES does not install the firmware %s" % m[1])
+    for chip, driver in chips.items():
+        name = "%s/rtw%s.c" % (os.path.dirname(driver), chip); text = code(read(root, name) if os.path.isfile(os.path.join(root, name)) else "")
+        m = re.search(r'\.fw_name\s*=\s*"(?:[^"/]*/)*([\w.-]+)"', text); f = m and m[1]
+        if driver.startswith(RTW89):                                      # rtw89: the name without its end, and the newest format, 0: none in the name
+            m = re.search(r'^#define RTW\w+_FW_BASENAME "rtw89/(\w+)"', text, re.M); f = m and re.search(r"^#define RTW\w+_FW_FORMAT_MAX 0$", text, re.M) and m[1] + ".bin"
+        if not f: d.append("rtw%s.c names no firmware" % chip)
+        elif not re.search(r'\(\s*"build/%s"\s*,\s*"%s"\s*,' % (re.escape(f), re.escape(f)), installer): d.append("FILES does not install the firmware %s" % f)
     return d
 
 
@@ -121,7 +136,7 @@ def main():
     found = drivers(root); want = {}                  # chip -> its driver, chip -> the IDs of its driver
     if not found: line(RTW88, False, "no driver rtw<chip>u.c is there")
     for chip, name in found.items():
-        try: want[chip] = driver(root, name); line(name, True, "%d IDs, the table of the driver for the chip %s" % (len(want[chip]), chip))
+        try: want[chip] = driver(root, name); line(name, True, "%d %s, the %s for the chip %s" % (len(want[chip]), "ID" if len(want[chip]) == 1 else "IDs", "only one taken of the driver" if name.startswith(RTW89) else "table of the driver", chip))
         except Bad as e: line(name, False, str(e))
     every = [x for c in want for x in want[c]]; twice = [x for x in dict.fromkeys(every) if every.count(x) > 1]
     if twice: line("the drivers", False, "in more than one table: " + " ".join(twice))
@@ -135,7 +150,7 @@ def main():
         try: d = differences(one_line(read(root, name), any_form, form), every, have is not None)
         except Bad as e: d = [str(e)]
         line(name, not d, "; ".join(d) or "the same %d, in the same order" % len(every))
-    try: d = firmware(root, want, read(root, PY))
+    try: d = firmware(root, found, read(root, PY))
     except Bad as e: d = [str(e)]
     line(PY, not d, "; ".join(d) or "installs the firmware of every chip (%d)" % len(want))
     print("ADAPTER IDS GOOD (%d)" % len(every) if not bad else "ADAPTER IDS: ERRORS"); return 1 if bad else 0

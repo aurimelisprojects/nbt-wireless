@@ -35,9 +35,9 @@ def main():
     commit = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip() or "unknown"
     files = {x.replace("build/plugin/", "src/plugin/"): read(x) for x in names}   # make_package.py finds the plugin beside it
     lwip = get_deps.LWIP[0]
-    files["SOURCE.txt"] = ("nbt-wireless %s, built from commit %s of\n%s\nby ./build.sh. The source code of all programs in this zip, the GPLv3 ones (build/nbtwifi,\n"
-        "build/nbtwifi-aa, build/shim/libusbdi.so.2) included, is there at that commit, except lwIP 2.2.1, which is compiled into\n"
-        "build/nbtwifi and build/nbtwifi-aa: tools/get_deps.py downloads it from\n%s\n(SHA-256 %s).\n"
+    files["SOURCE.txt"] = ("nbt-wireless %s, built from commit %s of\n%s\nby ./build.sh. The source code of all programs in this zip, the GPLv3 ones (build/nbtwifi*,\n"
+        "build/shim/libusbdi.so.2) included, is there at that commit, except lwIP 2.2.1, which is compiled into\n"
+        "the build/nbtwifi* programs: tools/get_deps.py downloads it from\n%s\n(SHA-256 %s).\n"
         "Licences: LICENSE, NOTICE.md and licenses/.\n" % (version, commit, SOURCE, lwip[1], lwip[2])).encode()
     top = "nbt-wireless-" + version; os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True); path = os.path.join(ROOT, "dist", top + ".zip")
     with zipfile.ZipFile(path, "w") as z:

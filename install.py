@@ -31,9 +31,9 @@ SKIP = re.compile(r"^(logs|logs\.prev|freeze-.*|nbt-wireless|nbt-wireless\.new|n
 OURS = {"trace-cluster", "cluster-trace.sh", "cluster-trace.sh.n"}
 HOST = "48"                                           # the version of the host program that this was tested with
 SSID = "nbt-wireless-"                               # and 4 random characters: a phone used in two cars must not mix them up
-# USB IDs of the Wi-Fi adapters, vendor:product: the tables of the drivers (src/wifi/rtw88/rtw*u.c), one after another. tools/adapter_ids.py
+# USB IDs of the Wi-Fi adapters, vendor:product: the tables of the drivers (src/wifi/rtw88/rtw*u.c), one after another, and the TX10UB Nano (rtw89). tools/adapter_ids.py
 # reads this line and compares it with those tables; a new line: python3 tools/adapter_ids.py --list | tr '\n' ' '
-ADAPTERS = "0bda:0811 0bda:0820 0bda:0821 0bda:8822 0bda:0823 0bda:a811 0411:0242 0411:029b 04bb:0953 056e:4007 056e:400e 056e:400f 0846:9052 0e66:0023 2001:3314 2001:3318 2019:ab32 20f4:804b 2357:011e 2357:011f 2357:0120 3823:6249 7392:a811 7392:a812 7392:a813 7392:b611 0bda:8812 0bda:881a 0bda:881b 0bda:881c 0409:0408 0411:025d 04bb:0952 050d:1106 050d:1109 0586:3426 0789:016e 07b8:8812 0846:9051 0b05:17d2 0df6:0074 0e66:0022 1058:0632 13b1:003f 148f:9097 1740:0100 2001:330e 2001:3313 2001:3315 2001:3316 2019:ab30 20f4:805b 2357:0101 2357:0103 2357:010d 2357:010e 2357:010f 2357:0122 2604:0012 7392:a822 0bda:b812 0bda:b82c 0bda:2102 7392:b822 7392:c822 7392:d822 7392:e822 7392:f822 0bda:b81a 0b05:1841 0b05:184c 0b05:19aa 0b05:1870 0b05:1874 2001:331e 2001:331c 2001:331f 13b1:0043 13b1:0045 2357:012d 2357:0138 2357:0115 2357:012e 2357:0116 2357:0117 0846:9055 0e66:0025 04ca:8602 20f4:808a 20f4:805a 056e:4011 2c4e:0107 2c4e:010a 2001:3322 0bda:d723 7392:d611".split()
+ADAPTERS = "0bda:0811 0bda:0820 0bda:0821 0bda:8822 0bda:0823 0bda:a811 0411:0242 0411:029b 04bb:0953 056e:4007 056e:400e 056e:400f 0846:9052 0e66:0023 2001:3314 2001:3318 2019:ab32 20f4:804b 2357:011e 2357:011f 2357:0120 3823:6249 7392:a811 7392:a812 7392:a813 7392:b611 0bda:8812 0bda:881a 0bda:881b 0bda:881c 0409:0408 0411:025d 04bb:0952 050d:1106 050d:1109 0586:3426 0789:016e 07b8:8812 0846:9051 0b05:17d2 0df6:0074 0e66:0022 1058:0632 13b1:003f 148f:9097 1740:0100 2001:330e 2001:3313 2001:3315 2001:3316 2019:ab30 20f4:805b 2357:0101 2357:0103 2357:010d 2357:010e 2357:010f 2357:0122 2604:0012 7392:a822 0bda:b812 0bda:b82c 0bda:2102 7392:b822 7392:c822 7392:d822 7392:e822 7392:f822 0bda:b81a 0b05:1841 0b05:184c 0b05:19aa 0b05:1870 0b05:1874 2001:331e 2001:331c 2001:331f 13b1:0043 13b1:0045 2357:012d 2357:0138 2357:0115 2357:012e 2357:0116 2357:0117 0846:9055 0e66:0025 04ca:8602 20f4:808a 20f4:805a 056e:4011 2c4e:0107 2c4e:010a 2001:3322 0bda:d723 7392:d611 3625:010b".split()
 # file here -> name in the NBT, mode
 FILES = [("src/controller/wireless.sh", "wireless.sh", "700"), ("src/controller/bmw_iap.sh", "bmw_iap.sh", "700"), ("build/btlink", "btlink", "700"),
          ("build/nbtwifi", "nbtwifi", "700"), ("build/rtw8821a_fw.bin", "rtw8821a_fw.bin", "600"), ("build/rtw8812a_fw.bin", "rtw8812a_fw.bin", "600"),
@@ -41,6 +41,7 @@ FILES = [("src/controller/wireless.sh", "wireless.sh", "700"), ("src/controller/
          ("build/LICENCE.rtlwifi_firmware.txt", "LICENCE.rtlwifi_firmware.txt", "644"),
          ("build/shim/libusbdi.so.2", "shim/libusbdi.so.2", "755"), ("src/controller/VERSION", "version", "644"),
          ("build/nbtwifi-aa", "nbtwifi-aa", "700"), ("build/aashim/libusbdi.so.2", "aashim/libusbdi.so.2", "755"),      # Android Auto
+         ("build/nbtwifi89", "nbtwifi89", "700"), ("build/nbtwifi89-aa", "nbtwifi89-aa", "700"), ("build/rtw8851b_fw.bin", "rtw8851b_fw.bin", "600"),      # the TX10UB Nano
          ("build/aabt", "aabt", "700"), ("build/touchpad", "touchpad/touchpad", "700")]       # the iDrive Touch pad
 # the connecting animation (src/langas/README.md): its own folder beside ours, because the launcher has always looked for it there.
 # langas/isjungta ("switched off") is kept when updating; langas picks langas-lt.bin or langas-en.bin by the plugin's "Language" itself
@@ -229,7 +230,7 @@ class Installer:
         if r and MARK not in self.cat(RUN).decode("utf-8", "replace"): raise Problem("the NBT already has somebody else's cluster-trace.sh: not touched, not installed")
         if z and not r: raise Problem("the NBT already has somebody else's trace-cluster mark: not touched, not installed")
     def running(self):
-        return [l for l in self.sh("pidin ar").splitlines() if re.search(r"wireless\.sh run|/nbtwifi |/nbtwifi-aa |/btlink |/aabt |bmw_iap\.sh", l)]
+        return [l for l in self.sh("pidin ar").splitlines() if re.search(r"wireless\.sh run|/nbtwifi(89)?(-aa)? |/btlink |/aabt |bmw_iap\.sh", l)]
     def leftovers(self):
         """an earlier installation broke off: the old version goes back to its place, an unfinished new one is deleted"""
         if self.there(OLD):

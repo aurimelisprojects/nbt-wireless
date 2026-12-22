@@ -17,7 +17,7 @@ Android ──Bluetooth──▶ NBT's Bluetooth service ──/dev/IAP1──�
 | Folder | What it does |
 |---|---|
 | `src/controller/` | `wireless.sh` waits for the ignition, the adapter and a phone, starts everything in order, watches it, and puts everything back at the end. `bmw_iap.sh` stops the NBT's iPod program while we use its Bluetooth channel, and starts it again whatever happened to us. `cluster-trace.sh` is the launcher (see "Starting by itself"); `VERSION` is the version |
-| `src/wifi/` | `nbtwifi` and `nbtwifi-aa`: Linux's rtw88 driver (`rtw88/`) as an ordinary program, a WPA2 access point with DHCP and mDNS, and the link to the host program (`src/carlink.c`) |
+| `src/wifi/` | `nbtwifi` and `nbtwifi-aa`: Linux's rtw88 driver (`rtw88/`) as an ordinary program, a WPA2 access point with DHCP and mDNS, and the link to the host program (`src/carlink.c`). `nbtwifi89` and `nbtwifi89-aa` are the same with another driver, Linux's rtw89 (`rtw89/`, with `src89/` and `compat89/`), for the Archer TX10UB Nano only |
 | `src/bluetooth/` | `btlink.c` carries the iPhone's iAP2 between the NBT's Bluetooth service and `nbtwifi`; `aabt.c` starts wireless Android Auto: it lends the NBT's `IAP` service to the Android phone for the session, then gives it back |
 | `src/usb-shim/` | Stand-ins for `libusbdi.so.2`, loaded only by the host program's two phone programs. To them our Wi-Fi looks like a USB device they know already |
 | `src/touchpad/` | The iDrive Touch controller's pad as a second knob while CarPlay or Android Auto is on screen ([src/touchpad/README.md](../src/touchpad/README.md)) |
@@ -26,7 +26,7 @@ Android ──Bluetooth──▶ NBT's Bluetooth service ──/dev/IAP1──�
 | `src/qnx-symbols/` | The names of the functions in the car's libraries that our programs call, so that they can be linked without any file of the car |
 | `tests/` | Tests that need no car: the controller, the installer, the programs, the touch pad and the animation ([CONTRIBUTING.md](../CONTRIBUTING.md)) |
 | `tools/` | `get_deps.py` (compiler and sources from elsewhere), `make_release.py` (the zip), `check_host.py` (does the host program still have what we use), `check_private.py` (no private data in the repository) |
-| `licenses/` | The licence texts of the GPLv3 parts, rtw88 and lwIP ([NOTICE.md](../NOTICE.md)) |
+| `licenses/` | The licence texts of the GPLv3 parts, rtw88, rtw89 and lwIP ([NOTICE.md](../NOTICE.md)) |
 | `docs/` | This file |
 
 The top folder has `install.py` and `nbt_ssh.py` (the installer, run on your computer), `build.sh` and the documents.
@@ -98,5 +98,9 @@ Two things, both in RAM only: nothing of this is written to the disk, and all of
   installer each have the list, and `tools/adapter_ids.py` checks that they are the same. The controller passes the ID it found to the
   Wi-Fi program (`NBTWIFI_ADAPTER`), which picks the driver by it. Only `2357:011e` was tried in a car; the other three drivers were never
   run with a real adapter ([README](../README.md#wi-fi-adapters)).
+- A fifth chip, the RTL8851BU, is driven for one adapter only, the TP-Link Archer TX10UB Nano (`3625:010b`), by the programs `nbtwifi89` and
+  `nbtwifi89-aa` with Linux's rtw89 driver (v6.18.70); the controller picks the program by the ID (`prog()` in `wireless.sh`). Never run with a real
+  adapter. Not known yet: how long the chip takes to start on the NBT (the controller waits 25 s for the Wi-Fi program), and whether the
+  adapter first shows itself as a CD with drivers for Windows, which would have to be switched over before it is a Wi-Fi adapter.
 - The channel is 36, with 802.11n. With an adapter that has no 5 GHz it is channel 6 with 802.11g. Whether and how 5 GHz may be used in a car differs from country to country.
 - If a later version of the host program drops the hook or the bridge board's USB ID, this stops working. A weekly job in this repository looks for that.

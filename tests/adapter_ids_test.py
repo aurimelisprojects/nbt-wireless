@@ -8,10 +8,10 @@ copy in "ADAPTER IDS GOOD" and code 0. The repository itself is not changed.
 import glob, os, re, shutil, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); TOOL = os.path.join(HERE, "..", "tools", "adapter_ids.py")
 FROM = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(HERE)
-RTW88 = "src/wifi/rtw88"; D1, D2, NEW, HEADER = RTW88 + "/rtw8821au.c", RTW88 + "/rtw8812au.c", RTW88 + "/rtw9999au.c", RTW88 + "/usb.h"
+RTW88, D89, F89 = "src/wifi/rtw88", "src/wifi/rtw89/rtw8851bu.c", "src/wifi/rtw89/rtw8851b.c"; D1, D2, NEW, HEADER = RTW88 + "/rtw8821au.c", RTW88 + "/rtw8812au.c", RTW88 + "/rtw9999au.c", RTW88 + "/usb.h"
 C, SH, PY = "src/wifi/src/usbio_qnx.c", "src/controller/wireless.sh", "install.py"
 # the drivers with their headers and the files that name the firmware; not the big tables of numbers
-COPIED = [C, SH, PY] + sorted(os.path.relpath(x, FROM).replace(os.sep, "/") for x in glob.glob(os.path.join(FROM, RTW88, "*.h")) + glob.glob(os.path.join(FROM, RTW88, "rtw*.c")) if not x.endswith(("_table.c", "_table.h")))
+COPIED = [C, SH, PY, D89, F89] + sorted(os.path.relpath(x, FROM).replace(os.sep, "/") for x in glob.glob(os.path.join(FROM, RTW88, "*.h")) + glob.glob(os.path.join(FROM, RTW88, "rtw*.c")) if not x.endswith(("_table.c", "_table.h")))
 GOOD = len([x for x in COPIED if re.search(r"/rtw\w+u\.c$", x)]) + 4      # lines "ok": every driver, the three lists, the firmware
 bad = 0
 
@@ -68,6 +68,7 @@ SOURCE = {
     "an entry of a driver's table in another form": (D2, sub(r"USB_DEVICE_AND_INTERFACE_INFO\(0x2357, 0x0101, 0xff, 0xff, 0xff\)", "USB_DEVICE(0x2357, 0x0101)"), "does not understand", False),
     "an ID in two drivers' tables": (D2, sub(r"\t\{\},", entry("2357", "011e")), "in more than one table: 2357:011e", False),
     "a driver gone, its table still in the Wi-Fi program": (D2, lambda t: None, "a table that belongs to no driver: g_ids_8812a", None),
+    "the rtw89 driver no longer knows the one adapter taken of it": (D89, sub("0x3625, 0x010b", "0x3625, 0x010c"), "the driver does not know 3625:010b", False),
     "a new driver, no table for it in the Wi-Fi program": (NEW, lambda t: "static const struct usb_device_id t[] = {\n%s\n};\n" % entry("1234", "0001").replace("\t{},", entry("1234", "0002")), "g_ids_9999a: the list is not there", None),
 }
 
@@ -81,6 +82,8 @@ noticed("an ID in the other chip's table", C, lambda t: sub(pair("0bda", "8812")
 noticed("a table for a chip that has no driver", C, sub(TABLE, "\\g<0>static const u16 g_ids_8814a[][2] = { { 0x0bda, 0x8813 } };\n"), "a table that belongs to no driver: g_ids_8814a")
 noticed("a pair that is not written in hex", C, sub(pair("7392", "b611"), "{ 0x7392, 0xb611 }, { 9047, 301 }"), "more than pairs")
 noticed("the firmware of a chip is not installed", PY, sub(r'\("build/rtw8812a_fw\.bin", "rtw8812a_fw\.bin", "600"\),? ?', ""), "FILES does not install the firmware rtw8812a_fw.bin")
+noticed("another adapter with the TX10UB Nano's chip taken", C, sub(pair("3625", "010b"), "{ 0x3625, 0x010b }, { 0x0bda, 0xb851 }"), "g_ids_8851b: too many: 0bda:b851")
+noticed("the TX10UB Nano's firmware is not installed", PY, sub(r'\("build/rtw8851b_fw\.bin", "rtw8851b_fw\.bin", "600"\),? ?', ""), "FILES does not install the firmware rtw8851b_fw.bin")
 noticed("capital letters, which the controller would not find", SH, sub("0bda:a811", "0BDA:A811"), "not vendor:product in 4 and 4 small hex digits: 0BDA:A811")
 for what, (name, change, says, places) in SOURCE.items():
     rc, out, l, changed = run(name, change); here = [x for x in l if any(x.startswith("BAD  %s: " % y) for y in (C, SH, PY))]

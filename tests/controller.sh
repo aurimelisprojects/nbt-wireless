@@ -26,7 +26,8 @@ key_connecting cable_connecting cp_connecting adapter_connecting stop_connecting
 diagnostics stuck stuck_call stuck_no_help bt_silent stuck_returning knob_waiting $ANY_T \
 aabt_ended $SWITCH_T $HOLD_T"
 ALL="${*:-basic known_wifi vanishes cold cold_iphone cable android leaves breaks crashes bmw \
-ignition short_ignition no_key adapter no_adapter address adapter_other adapter_split restart \
+ignition short_ignition no_key adapter no_adapter address adapter_other adapter_split \
+adapter_89 restart \
 kill9 kill9_bmw bmw_recovery stale_pid three_at_once second_bt guard reboots stopping $FOUND_T}"
 [ -x $HERE/build/ns ] || sh $HERE/build.sh ||
   { echo "BAD  the test program was not built"; exit 2; }
@@ -209,6 +210,10 @@ N=1
 ad=2357:011e   # the adapter; another one: the file "adapter"
 [ -f $T/c/adapter ] && read ad < $T/c/adapter
 [ "$NBTWIFI_ADAPTER" = $ad ] || echo "nbtwifi was told another adapter: '$NBTWIFI_ADAPTER'" >> $T/c/errors
+w=nbtwifi   # the TX10UB Nano has a program of its own
+[ $ad = 3625:010b ] && w=nbtwifi89
+[ "${0##*/}" = $w ] || echo "${0##*/} was started for the adapter $ad" >> $T/c/errors
+echo "${0##*/}" >> $T/c/progs
 rm -f $T/c/bt
 echo "  1.0 waiting for nbt_carplay"
 while [ ! -f $T/c/wifi_crash ]; do
@@ -313,7 +318,13 @@ Y
   X $T/h/nbtwifi-aa <<'Y'
 #!/bin/bash
 [ "$NBTWIFI_AA_NOHUS$NBTWIFI_NOHOLD" = 11 ] || echo "nbtwifi-aa environment" >> $T/c/errors
-[ "$NBTWIFI_ADAPTER" = 2357:011e ] || echo "nbtwifi-aa was told another adapter: '$NBTWIFI_ADAPTER'" >> $T/c/errors
+ad=2357:011e
+[ -f $T/c/adapter ] && read ad < $T/c/adapter
+[ "$NBTWIFI_ADAPTER" = $ad ] || echo "nbtwifi-aa was told another adapter: '$NBTWIFI_ADAPTER'" >> $T/c/errors
+w=nbtwifi-aa
+[ $ad = 3625:010b ] && w=nbtwifi89-aa
+[ "${0##*/}" = $w ] || echo "${0##*/} was started for the adapter $ad" >> $T/c/errors
+echo "${0##*/}" >> $T/c/progs
 kill -0 $(cat $T/c/wifi 2>/dev/null) 2>/dev/null &&
   echo "two nbtwifi at the same time" >> $T/c/errors
 echo $$ > $T/c/wifi
@@ -1125,6 +1136,31 @@ for sc in $ALL; do
       OK "pulled out, the two stay: the controller notices and names it" \
         '[ "$(L "the Wi-Fi adapter (2357:0120) was pulled out")" = 1 ]'
       CLEAN "pulled out: everything is closed" 90
+      finish
+      ;;
+    adapter_89)
+      # the TX10UB Nano: its own two programs are started, and stopped like the others
+      vs iphone=$M2
+      cp $T/h/nbtwifi $T/h/nbtwifi89
+      cp $T/h/nbtwifi-aa $T/h/nbtwifi89-aa
+      usbset 2:3625:010b:00
+      echo 3625:010b > $T/c/adapter
+      ns
+      ctl
+      connected 1
+      OK "3625:010b: connected, with nbtwifi89" \
+        '[ "$(L "iPhone connected$")" = 1 ] && [ "$(sort -u $T/c/progs)" = nbtwifi89 ]'
+      usbset
+      until_ 40 '[ "$(L "was pulled out")" = 1 ]'
+      CLEAN "pulled out: everything is closed" 90
+      rm $T/c/progs
+      phones android=$A2
+      usbset 2:3625:010b:00
+      touch $T/c/aashow
+      aashow 1
+      OK "Android Auto: with nbtwifi89-aa" '[ "$(sort -u $T/c/progs)" = nbtwifi89-aa ]'
+      usbset
+      CLEAN "pulled out again: everything is closed" 90
       finish
       ;;
     restart)

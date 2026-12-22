@@ -24,5 +24,6 @@ g "Bluetooth channel not tried again" wireless.sh 's/\[ $nb -le 3 \] || return 1
 g "the iPhone's priority after CarPlay dropped switched off" wireless.sh 's/^keeps() {$/keeps() { return 1/' cp_hold_back
 g "vendor and product of two devices taken for the adapter" wireless.sh 's/^adapter() {$/adapter() { case "$USBS" in *0x2357*0x011e*) return 0;; esac; return 1/' adapter_split
 g "the stand-in for usb without the list of adapters" wireless.sh "s/^    echo \"ADS=' \$ADAPTERS '\"$/    echo \"ADS=' '\"/" adapter_other
+g "the TX10UB Nano given the other Wi-Fi program" wireless.sh 's/3625:010b) WIFI=$H\/nbtwifi89 ;;//' adapter_89
 g "the Wi-Fi program not told which adapter" wireless.sh 's/ NBTWIFI_ADAPTER=$ADAPTER$//' basic
 wait; cat $R/[0-9]*; [ -f $R/bad ] && BAD=1; [ $BAD = 0 ] && echo "SELF-TEST GOOD" || { echo "SELF-TEST FAILED"; exit 1; }

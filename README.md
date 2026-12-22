@@ -1,8 +1,9 @@
 # nbt-wireless
 
 > [!IMPORTANT]
-> **This is the `new-adapters` branch: the testing version.** It takes more Wi-Fi adapters than the released version, with drivers that nobody
-> has run yet: see [Wi-Fi adapters](#wi-fi-adapters). The version that is used in a car every day is on the
+> **This is the `test-TX10UB` branch: a testing version for one adapter, the TP-Link Archer TX10UB Nano** (USB ID `3625:010b`). It is the
+> `test-new-adapters` branch with that adapter's driver added. The driver was **never run with a real adapter**; for any other adapter there is no reason
+> to use this branch. See [Wi-Fi adapters](#wi-fi-adapters). The version that is used in a car every day is on the
 > [`main` branch](https://github.com/aurimelisprojects/nbt-wireless) and under
 > [Releases](https://github.com/aurimelisprojects/nbt-wireless/releases/latest); testing versions are the pre-releases (`-rc`) there.
 
@@ -51,7 +52,7 @@ How far each of these is proven, and in what: [What is proven](#what-is-proven).
    ([commit `be19f03`](https://github.com/valinet/nbt-aacp/commit/be19f03d58da62f6528e1e372c041db5efacb4dc)). Other versions may work; the installer tells you that yours is not that version.
 3. **SSH root access** to the NBT and an **ENET cable**. Both are explained in the host program's README.
 4. **A USB Wi-Fi adapter.** Tried in a car: the **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`; it is the only one known to work. Other
-   adapters with its chip, and adapters with three more chips, are taken too, but were **not tried in a car**: [Wi-Fi adapters](#wi-fi-adapters).
+   adapters with its chip, and adapters with four more chips, are taken too, but were **not tried in a car**: [Wi-Fi adapters](#wi-fi-adapters).
    The adapter goes into the NBT's USB port, where the phone's cable was. `install.py check` tells you whether the NBT sees one, and which.
 5. A computer with **Windows, macOS or Linux** and [Python](https://www.python.org/downloads/) 3.9 or newer. The installation into a real car was
    only done from macOS so far; on Windows 11 and Linux the installer was tested over SSH against a make-believe NBT.
@@ -165,7 +166,7 @@ After that, unplug the Wi-Fi adapter.
 
 What is written to the NBT, all of it inside the host program's folder `/var/opt/hmi/data/rw/NbtAndroidAutoRT`:
 
-- `nbt-wireless/` (programs, settings, logs of the last 20 sessions, at most about 10 MB)
+- `nbt-wireless/` (programs, settings, logs of the last 20 sessions, at most about 13 MB)
 - `langas/` (the connecting animation, about 14 MB). `install` wants 70 MB free.
 - `cluster-trace.sh` and, when the automatic start is on, `trace-cluster`. The host program starts a file of that name by itself: that is how we
   get started without changing any of its files.
@@ -225,7 +226,7 @@ installed, or better try without it first.
 
 ### Wi-Fi adapters
 
-The Wi-Fi program takes an adapter by its USB ID and picks the driver for its chip. This is the whole list: 96 USB IDs, four chips.
+The Wi-Fi program takes an adapter by its USB ID and picks the driver for its chip. This is the whole list: 97 USB IDs, five chips.
 **Only one adapter was tried in a car.** The others need people who try them: a
 [car report](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports) when it works, a post under
 [Problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems) when it does not, and its line below
@@ -235,7 +236,7 @@ changes for everybody.
 |---|---|---|
 | ✅ **Works in a car** | 1: the TP-Link Archer T2U Nano | someone used it in a car and reported it; the report is named beside it |
 | 🟢 Should work | 25: the others with the RTL8821AU chip | not tried in a car yet: the same chip, driver and firmware as an adapter that works in a car, but nobody reported this ID yet |
-| 🟡 Might work | 70: RTL8812AU, RTL8822BU, RTL8723DU | the driver for this chip is built in and picked by the ID, but it was never run with a real adapter, in a car or anywhere else. It may not work at all |
+| 🟡 Might work | 71: RTL8812AU, RTL8822BU, RTL8723DU, and the TX10UB Nano | the driver for this chip is built in and picked by the ID, but it was never run with a real adapter, in a car or anywhere else. It may not work at all |
 
 The USB ID decides, not the name on the box: one model name is sometimes sold with different chips, and a later version of a model may
 have another chip and another ID. Models are named only where the Linux drivers for the chip name them.
@@ -338,8 +339,9 @@ have another chip and another ID. Models are named only where the Linux drivers 
 | ELECOM | WDB-867DU3S | `056e:4011` | RTL8822BU | 🟡 Might work | none yet |
 | Realtek | – | `0bda:d723` | RTL8723DU (2.4 GHz only) | 🟡 Might work | none yet |
 | Edimax | – | `7392:d611` | RTL8723DU (2.4 GHz only) | 🟡 Might work | none yet |
+| TP-Link | Archer TX10UB Nano (AX900) | `3625:010b` | RTL8851BU | 🟡 Might work | none yet |
 
-#### The four chips
+#### The five chips
 
 - **RTL8821AU** (also sold as RTL8811AU): one antenna, 5 GHz. The chip of the Archer T2U Nano; the driver and the firmware
   (`rtw8821a_fw.bin`) are the same for all of these.
@@ -349,6 +351,9 @@ have another chip and another ID. Models are named only where the Linux drivers 
   generation of chip from the two above, so less of what is known to work is shared.
 - **RTL8723DU**: one antenna, **2.4 GHz only**, with Bluetooth in the same chip (not used here). Driver `rtw8723d` of Linux v6.15, firmware
   `rtw8723d_fw.bin`. Because the chip has no 5 GHz, the Wi-Fi program uses **channel 6 with 802.11g** instead of channel 36, by itself.
+- **RTL8851BU**, only in the Archer TX10UB Nano: one antenna, 5 GHz, with Bluetooth in the same chip (not used here). A Wi-Fi 6 chip with a
+  driver of its own, `rtw89` of Linux v6.18.70, firmware `rtw8851b_fw.bin`, so it has its own Wi-Fi program (`nbtwifi89`), which the controller
+  picks by the USB ID. The network is the same as with the others: 802.11n, 20 MHz, not Wi-Fi 6. Other adapters with this chip are not taken.
 
 2.4 GHz is slower, and the car's Bluetooth works on the same frequencies. What is known: on 2026-12-12 CarPlay ran in a car for 7.5 minutes
 on channel 6 with 802.11g (picture, sound, controller, Siri), with the Archer T2U Nano; about 7 Mb/s each way were measured there, against
@@ -382,8 +387,8 @@ gives a bigger adapter enough current; how the NBT's own software treats an adap
 
 #### Not taken
 
-Adapters with any other chip: RTL8811CU / RTL8821CU (for example the Archer T2U**B** Nano: another chip than the T2U Nano), Wi-Fi 6
-adapters (RTL8851BU, RTL8852BU, AIC8800: "AX900", "AX1800"), and the
+Adapters with any other chip: RTL8811CU / RTL8821CU (for example the Archer T2U**B** Nano: another chip than the T2U Nano), all
+Wi-Fi 6 adapters except the Archer TX10UB Nano (RTL8851BU, RTL8852BU, AIC8800: "AX900", "AX1800"), and the
 common 2.4 GHz adapters with Ralink / MediaTek chips (RT2870, RT3070, RT5370, MT7601U) or with the RTL8188 / RTL8192 chips. Each would
 need its own driver.
 
@@ -431,7 +436,7 @@ and running the tests: [CONTRIBUTING.md](CONTRIBUTING.md). Security problems: pl
 - [valinet/nbt-aacp](https://github.com/valinet/nbt-aacp) and [JayJay3071/nbt-android-auto](https://github.com/JayJay3071/nbt-android-auto), which it is based on: CarPlay
   and Android Auto on the NBT. Without them there would be nothing to make wireless.
 - [Sq00ky/Supra-iDrive6-Android-Auto](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto) (NBT-AAD): showed how wireless Android Auto starts on newer head units.
-- The Linux kernel's rtw88 driver (Realtek and contributors) and [lwIP](https://savannah.nongnu.org/projects/lwip), which are part of the Wi-Fi program.
+- The Linux kernel's rtw88 and rtw89 drivers (Realtek and contributors) and [lwIP](https://savannah.nongnu.org/projects/lwip), which are part of the Wi-Fi programs.
 - valinet/nbt-aacp's wireless bridge, `radxa/nbt-bridge.py` and `docs/WIRELESS-BRIDGE.md`: our Wi-Fi program does inside the head unit
   what that bridge board does.
 - [xcertplay](https://github.com/shilapi/xcertplay): the host program's CarPlay protocol knowledge, and so the CarPlay over Wi-Fi done here,
@@ -444,7 +449,7 @@ Being named here does not mean that these projects support or endorse this one.
 
 [PolyForm Noncommercial License 1.0.0](LICENSE): free for personal and other noncommercial use, **no commercial use**, also not selling it
 preinstalled or together with hardware. The Wi-Fi programs (`nbtwifi`, `nbtwifi-aa`) and the USB stand-in for CarPlay (`usbshim`) are under the
-[GNU GPL version 3](licenses/GPL-3.0.txt). The rtw88 driver, lwIP and the Realtek firmware keep their own licences.
+[GNU GPL version 3](licenses/GPL-3.0.txt). The rtw88 and rtw89 drivers, lwIP and the Realtek firmware keep their own licences.
 [src/plugin/](src/plugin/) is a changed part of the host program: its parts are by the host program's authors, our changes and added files by the
 nbt-wireless contributors, all under the PolyForm Noncommercial License 1.0.0. Which file is under which licence: [NOTICE.md](NOTICE.md).
 The host program itself is for noncommercial use only, so the two together are too.
