@@ -13,9 +13,11 @@ It is an add-on for **[valinet/nbt-aacp ↗](https://github.com/valinet/nbt-aacp
 That project does the picture, the sound and the controls; this one only replaces the cable. All credit for the host program goes
 to its authors.
 
+**It works, and not only in our car.** 750+ downloads in the first three days, and we have seen 50+ people write on social networks
+and other platforms that it works in theirs. The first [public report ↗](https://github.com/kdrcoding/bmw-headunit-carplay/pull/29#issuecomment-7990400683): a 2014 F30, wireless CarPlay, starting by itself with the car.
+
 > [!WARNING]
-> **10+ users have confirmed that it works in their cars.** It is still a hobby project that runs as root on your car's head unit: a fault may
-> restart the head unit, also while you drive, and could in the worst case leave it unusable. You install it at your own risk, without any warranty: read the [disclaimer](#disclaimer).
+> It runs as root on your car's head unit: a fault may restart the head unit, also while you drive, and could in the worst case leave it unusable. You install it at your own risk, without any warranty: read the [disclaimer](#disclaimer).
 > Install, set up and test it only while parked.
 
 Unofficial. Not affiliated with the car's maker, Apple, Google or any other company named here.
