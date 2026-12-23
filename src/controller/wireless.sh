@@ -745,7 +745,8 @@ aa_bt() {
     t=0
     until has $B/log stopped; do
       t=$((t+1))
-      if [ $t -gt 15 ] || ! alive $BMW; then
+      # bmw_iap.sh ends by itself when it could not stop it; when there is no such program it looks for 8 s first, longer on a busy NBT
+      if [ $t -gt 40 ] || ! alive $BMW; then
         say "could not stop BMW's iPod program: $(cat $B/log 2>/dev/null)"
         return 1
       fi
@@ -753,6 +754,7 @@ aa_bt() {
       sleep 1
     done
   fi
+  own_iap || return 1
   case "$bs" in
     ??:??:??:??:??:??) ;;
     *) no "nbtwifi-aa told a bad address: $bs"; return 1 ;;
@@ -958,6 +960,53 @@ bt_go() {
   BP=$!
 }
 
+# The coding BTAS_IAP is off: BMW neither registers the iPhone's service nor runs its iPod program.
+# Nothing is coded: we register the service ourselves, it lasts until the NBT restarts.
+own_iap() {
+  has $B/log "no iPod program" || return 0
+  say "BMW's iPod program does not run (coding BTAS_IAP off?): we open the iPhone's channel ourselves"
+  LD_LIBRARY_PATH=$LIBS $H/btlink ${PHONE:--} r >> $W/bt.log 2>&1 && return 0
+  TELL=1
+  no "the NBT did not take the iPhone's service, the coding BTAS_IAP is needed: $(tail -1 $W/bt.log 2>/dev/null)"
+  return 1
+}
+
+# On the screen: the coding is needed. The host program's CarPlay page takes free text (nbt-aa-step)
+# only while a session is being set up, so native_service gets one whose program only writes it.
+# Two lines of 30 characters at most. The animation makes way for it (langas.c looks for BTAS_IAP).
+tell() {
+  TELL=
+  names && [ -x $N/nbt_carplay ] || return
+  say "on the screen: the coding BTAS_IAP is needed"
+  TELLS=1
+  script $N/nbt_carplay || mv -f $N/nbt_carplay $N/nbt_carplay.real
+  {
+    echo '#!/bin/sh'
+    echo 'case " $* " in *" --wireless "*) ;; *)' "exec $N/nbt_carplay.real \"\$@\" ;; esac"
+    echo 'n=0; while [ $n -lt 25 ]; do'
+    echo "echo 'Wireless needs coding: set BTAS_IAP = aktiv in HU_NBT' > $R/nbt-aa-step.t; mv -f $R/nbt-aa-step.t $R/nbt-aa-step"
+    echo 'sleep 1; n=$((n+1)); done'
+  } > $N/nbt_carplay.tmp
+  chmod 700 $N/nbt_carplay.tmp && mv -f $N/nbt_carplay.tmp $N/nbt_carplay
+  touch $U/on
+  t=0
+  a=
+  while [ $t -lt 45 ] && may 1; do
+    if [ -n "$(carplay_pid)" ]; then a=1; elif [ -n "$a" ]; then break; fi
+    sleep 1
+    t=$((t+1))
+  done
+  tell_end
+}
+
+tell_end() {
+  [ -n "$TELLS" ] || return
+  TELLS=
+  rm -f $U/on
+  end_carplay && sleep 1
+  original
+}
+
 begin() {
   UPNOW=1
   HEALED=
@@ -979,7 +1028,8 @@ begin() {
     t=0
     until has $B/log stopped; do
       t=$((t+1))
-      if [ $t -gt 15 ] || ! alive $BMW; then
+      # bmw_iap.sh ends by itself when it could not stop it; when there is no such program it looks for 8 s first, longer on a busy NBT
+      if [ $t -gt 40 ] || ! alive $BMW; then
         say "could not stop BMW's iPod program: $(cat $B/log 2>/dev/null)"
         return 1
       fi
@@ -987,6 +1037,7 @@ begin() {
       sleep 1
     done
   fi
+  own_iap || return 1
   (
     cd $W
     export LD_LIBRARY_PATH=$LIBS NBTWIFI_FW=$H NBTWIFI_PASS="$PASS"
@@ -1029,7 +1080,11 @@ begin() {
         SEEN=$X
         ;;
     esac
-    bt_again "$e" || { no "${e:-the Bluetooth channel does not open}"; return 1; }
+    bt_again "$e" || {
+      [ -z "$e" ] && has $B/log "no iPod program" && TELL=1
+      no "${e:-the Bluetooth channel does not open}"
+      return 1
+    }
   done
   say "iPhone connected"
   no_hold
@@ -1284,6 +1339,7 @@ over() {
   say "$E"
   finish
   [ -n "$HELD" ] && [ -z "$END" ] && let_go   # a failed session never keeps BMW's program held
+  [ -n "$TELL" ] && [ -z "$END" ] && tell
   disarm
   keep_log "$E"
   d=$((fails*10))
@@ -1334,8 +1390,10 @@ run() {
   OTHERS=
   HELD=
   QUIT=
+  TELL=
+  TELLS=
   no_hold
-  trap 'QUIT=1; say "got a signal"; finish; [ -n "$HELD" ] && let_go; bye; exit 0' 15 2
+  trap 'QUIT=1; say "got a signal"; finish; tell_end; [ -n "$HELD" ] && let_go; bye; exit 0' 15 2
   mkdir -p $Z 2>/dev/null
   [ -f $Z/events.txt ] && tail -3000 $Z/events.txt > $Z/events.n 2>/dev/null &&
     mv -f $Z/events.n $Z/events.txt

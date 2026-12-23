@@ -3,6 +3,8 @@
 
   python3 install.py check       only reads: can it be installed?
   ...                install     a backup, then the files onto the NBT's disk; does NOT switch the automatic start on
+  ...                update      already installed? This version in place of the installed one, all in one: stop, install, start, and the automatic
+                                 start on again if it was on. Your choices, the pairing and the Wi-Fi name are kept
   ...                start       starts it now, from the disk (no automatic start)
   ...                stop        stops it now
   ...                enable      from now on it starts by itself after every restart of the NBT
@@ -17,8 +19,8 @@ Phones: every iPhone and Android phone connected to the car over Bluetooth may c
 that the host program knows (if there is one), and the Android phone given with --android <its Bluetooth address>. --no-android: CarPlay only.
 The Wi-Fi network is "nbt-wireless-" and 4 random characters, its password is random too. Both are made on this computer at the first
 installation, differ in every car and are kept when you update. Nobody has to type them.
-install first shows its risks and asks you to type yes; enable and uninstall ask too. --yes: no question, for scripts (install still shows
-the risks). Without --yes and without a terminal to answer in, install refuses. The password and whole Bluetooth addresses are never shown."""
+install and update first show the risks and ask you to type yes; enable and uninstall ask too. --yes: no question, for scripts (the risks are
+still shown). Without --yes and without a terminal to answer in, install and update refuse. The password and whole Bluetooth addresses are never shown."""
 import argparse, hashlib, io, json, os, re, secrets, shlex, sys, tarfile, time
 sys.dont_write_bytecode = True
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -47,6 +49,7 @@ SPACE = 70                                            # MB free before installin
 LIB = "export LD_LIBRARY_PATH=/lib:/usr/lib:/opt/sys/lib:/opt/conn/lib; "
 TPID, TLOG = "/fs/ram3/nbt-touchpad.pid", "/fs/ram3/nbt-touchpad.log"
 TSTOP = "if [ -f %s ]; then read p < %s; case \"$(pidin -p $p ar 2>/dev/null)\" in *touchpad*) kill $p;; esac; rm -f %s; fi" % (TPID, TPID, TPID)
+WAS = "update-auto"                                   # in our folder while an update runs: the automatic start was on. A broken off update, done again, still knows it
 NONE = "00:00:00:00:00:00"                            # no iPhone is known: an address that never connects
 FLUSH = 12                                            # the qnx6 disk really writes every ~10 s, and the NBT has no "sync"
 MAC = re.compile(r"^(?:[0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$")
@@ -134,10 +137,10 @@ class Installer:
         if self.yes: return
         if self.ask("\n%s\nWrite? Type YES: " % what).strip().upper() != "YES": raise Problem("cancelled, nothing was changed")
     def consent(self):
-        """install: the risks, always; then a typed yes, unless --yes. Without a terminal nobody can answer: refused at once, not waited for"""
+        """install and update: the risks, always; then a typed yes, unless --yes. Without a terminal nobody can answer: refused at once, not waited for"""
         self.out("\n" + RISK)
         if self.yes: return
-        if not self.tty(): raise Problem("install asks for a typed yes, but its input is not a terminal; nothing was changed. Run it in a terminal, or add --yes")
+        if not self.tty(): raise Problem("this asks for a typed yes, but its input is not a terminal; nothing was changed. Run it in a terminal, or add --yes")
         try: a = self.ask("Type yes to go on: ")
         except (EOFError, KeyboardInterrupt): a = ""                  # end of input, Ctrl-C
         if a.strip().lower() != "yes": raise Problem("cancelled, nothing was changed")
@@ -266,21 +269,50 @@ class Installer:
             if not os.path.isfile(os.path.join(ROOT, src)): line("missing here: %s (use the release's zip, or run ./build.sh)" % src, False)
         st = self.cat("/fs/ram3/nbt-aa-state").decode("utf-8", "replace"); m = re.search(r"state=(\S+)", st); line("host program runs", bool(m), m[1] if m else "", False)
         usb = self.sh(LIB + "/usr/sbin/usb", ok=False); line("Wi-Fi adapter (2357:011e) is plugged in", "0x2357" in usb and "0x011e" in usb, "", False)
+        ipod = "dev=/dev/IAP1" in self.sh("pidin ar"); line("the NBT's iPod program runs", ipod, "" if ipod else "the coding BTAS_IAP is probably off; wireless then opens the iPhone's channel itself. If it does not connect: docs/DETAILS.md", False)
         line("no phone on the cable", "0x05ac" not in usb and not re.search("0x18d1(?s:.*?)0x2d0[01]", usb), "", False)
         v = self.running(); line("our programs do not run", not v, "; ".join(x.strip()[:60] for x in v), False)
         line("nothing left of a broken off installation", not self.there(NEW) and not self.there(OLD), "install cleans it up", False)
+        old = self.cat(H + "/version").decode("ascii", "replace").strip()
+        if old: self.out("  %s is installed already. This one in its place, in one go: update" % old)
         self.out("\n" + ("IT CAN BE INSTALLED" if not bad else "IT CANNOT BE INSTALLED: " + "; ".join(bad))); return not bad
 
-    def install(self):
+    def update(self):
+        """an installed version becomes this one, in one go; what was on is on again afterwards"""
+        have = self.cat(H + "/version").decode("ascii", "replace").strip() or self.cat(OLD + "/version").decode("ascii", "replace").strip()
+        if not have: raise Problem("nbt-wireless is not installed yet, there is nothing to update: install")
+        self.out("Installed: %s. This one: %s\n" % (have, local("src/controller/VERSION").decode().strip()))
+        if any("/nbtwifi-aa " in l for l in self.running()):      # stopping it then can leave the car's Bluetooth unable to take phones: docs/TROUBLESHOOTING.md
+            raise Problem("Android Auto is running. Switch Bluetooth off on the Android phone, wait until Android Auto has gone from the car's screen, then update. Nothing was changed")
+        if not self.there(H): self.leftovers()        # broken off between two versions: the old one is back, with its choices
+        # an update asks for nothing that was chosen before; an option given now wins
+        if self.android is None and self.old_conf("ANDROID", "no"): self.android = "no"
+        if self.there(H + "/conf") and not self.old_conf("ANYPHONE", "1"): self.anyphone = False
+        self.begun = False
+        try: self.install(True)
+        except BaseException:                         # Ctrl-C and an error of the SSH library too
+            if self.begun: self.out("\nNOT FINISHED: do the update once more, it goes on from here. Until then wireless may be off")
+            raise
+        self.out(""); self.start()
+        if not any("wireless.sh run" in l for l in self.running()): raise Problem("the new version is installed, but it did not start. The automatic start is off. Look at: status")
+        if self.there(H + "/" + WAS):
+            self.place_free(); self.sh("rm -f %s/gave-up; echo 0 > %s/starts; echo %s > %s; rm -f %s/%s" % (H, H, self.intact(), AUTO, H, WAS)); self.settle(); auto = "on, as before"
+        else: auto = "off, as before. To switch it on: enable"
+        self.out("UPDATED to %s, and it runs. The automatic start is %s" % (self.intact(), auto))
+
+    def install(self, update=False):
         if not self.check(): raise Problem("the check failed, nothing was written")
-        if self.running(): raise Problem("our program runs: first stop")
+        if self.running() and not update: raise Problem("our program runs: first stop, or use update: it does everything")
         d = self.contents(); la = self.animation(); ver = d["version"][0].decode().strip()
-        self.out("\n%s will be written to the NBT's disk (the automatic start stays off):" % ver)
+        self.out("\n%s will be written to the NBT's disk%s:" % (ver, "" if update else " (the automatic start stays off)"))
         for n, (b, m) in sorted(d.items()): self.out("  %s/%-28s %7d B  mode %s" % (H, n, len(b), m))
         for n, (b, m) in sorted(la.items()): self.out("  %s/%-34s %7d B  mode %s" % (LA, n, len(b), m))
         self.out("  %s/%-28s           (CarPlay identity, mode 700)\n  %s\n  our version in the version text (iDrive \"About\": \"-%s\", with our plugin's package \"%s\")" % (H, "state/", RUN, mark(ver), our_end("2026.12.14.48-be19f03d", ver)))
         self.consent()                                # the first write of any kind comes after it: the backup on this computer, then the NBT
+        was = update and (self.there(AUTO) or self.there(H + "/" + WAS))
+        if update: self.begun = True; self.out("\nStopping the old one (up to 3 minutes)"); self.stop(True)
         self.backup()
+        if was: self.sh(": > %s/%s" % (H, WAS))
         self.sh("rm -f %s" % AUTO)                    # a new version does not start by itself before it was started by hand
         self.leftovers()
         self.sh("mkdir -p %s/shim %s/aashim %s/touchpad; chmod 700 %s %s/touchpad; chmod 755 %s/shim %s/aashim" % (NEW, NEW, NEW, NEW, NEW, NEW, NEW))
@@ -293,6 +325,7 @@ class Installer:
         self.sh("if [ -d %s/state ]; then cp -Rp %s/state %s/; else mkdir %s/state; fi; chmod 700 %s/state" % (H, H, NEW, NEW, NEW))
         self.sh("if [ -d %s/logs ]; then cp -Rp %s/logs %s/; fi" % (H, H, NEW))
         for x in ("last-phone", "known-phones"): self.sh("if [ -f %s/%s ]; then cp -p %s/%s %s/; fi" % (H, x, H, x, NEW))   # phones that already worked here
+        if was: self.sh(": > %s/%s" % (NEW, WAS))
         # the touch pad program only on request: it was tried in one car, with a touch controller. An update keeps the choice
         if self.touch or (self.touch is None and self.there(H + "/touchpad/on")): self.sh(": > %s/touchpad/on" % NEW)
         self.sh(TSTOP)                                # the old one; the new one starts with the NBT, or with start
@@ -304,7 +337,7 @@ class Installer:
         self.label(ver); v = self.intact(); self.settle()
         self.out("Touchpad: %s" % ("on" if self.there(H + "/touchpad/on") else "off (--touchpad switches it on)"))
         self.out("Animation: %s" % ("switched off (langas/isjungta)" if self.there(LOFF) else "on, on a 1280x480 screen; in Lithuanian when the plugin's language is, else in English"))
-        self.out("INSTALLED %s. The automatic start is OFF. Next: start" % v)
+        self.out("INSTALLED %s%s" % (v, "" if update else ". The automatic start is OFF. Next: start"))
 
     def start(self):
         if not self.intact(): raise Problem("not installed")
@@ -331,10 +364,10 @@ class Installer:
         if not re.search("iPhone connected|the phone answered", self.sh("cat /fs/ram3/nbt-wl/log /fs/ram3/nbt-wl/log.prev", ok=False)):
             self.out("NOTE: since the NBT was switched on, no phone has connected yet with the installed version. Better first: start")
         self.agree("Switch the automatic start on (%s)? It will start after every restart of the NBT." % v)
-        self.sh("rm -f %s/gave-up; echo 0 > %s/starts; echo %s > %s" % (H, H, v, AUTO)); self.settle()
+        self.sh("rm -f %s/gave-up %s/%s; echo 0 > %s/starts; echo %s > %s" % (H, H, WAS, H, v, AUTO)); self.settle()
         self.out("THE AUTOMATIC START IS ON (%s). When you restart the NBT to try it, wait at least 3 min. between restarts: 2 restarts within 3 min. of a start switch it off." % v)
     def disable(self):
-        self.place_free(); self.sh("rm -f %s" % AUTO); self.stop(True); self.sh(TSTOP); self.sh(LSTOP); self.settle()
+        self.place_free(); self.sh("rm -f %s %s/%s" % (AUTO, H, WAS)); self.stop(True); self.sh(TSTOP); self.sh(LSTOP); self.settle()
         self.out("THE AUTOMATIC START IS OFF, the program is stopped")
     def status(self):
         v = self.intact(); self.out("Installed: %s" % (v or "no"))
@@ -397,13 +430,13 @@ class Installer:
         self.out("Different from the backup %s. The host program itself changes its settings and pairing (carplay/, slot, bt-user); anything else is unexpected." % k[-1]); return False
 
 
-COMMANDS = ("check", "install", "start", "stop", "enable", "disable", "status", "logs", "uninstall")
+COMMANDS = ("check", "install", "update", "start", "stop", "enable", "disable", "status", "logs", "uninstall")
 
 
 def main():
     for f in (sys.stdout, sys.stderr): f.reconfigure(errors="replace")      # Windows, when the output goes to a file or another program
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=COMMANDS); ap.add_argument("--yes", action="store_true", help="do not ask before writing (install still shows its risks); for scripts")
+    ap.add_argument("command", choices=COMMANDS); ap.add_argument("--yes", action="store_true", help="do not ask before writing (install and update still show the risks); for scripts")
     ap.add_argument("--android", metavar="ADDRESS", help="Bluetooth address of your own Android phone"); ap.add_argument("--no-android", action="store_true", help="no Android Auto, CarPlay only")
     ap.add_argument("--own-only", action="store_true", help="no other phones"); ap.add_argument("--touchpad", action="store_true", help="install: the iDrive Touch pad drives the phone")
     ap.add_argument("--no-touchpad", action="store_true", help="install: it does not (the default for a new installation; an update keeps the choice)")

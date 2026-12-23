@@ -41,7 +41,9 @@ python3 install.py check       # "good" = as it should be, "note" = not so, "BAD
 | `status`: "waiting: no Wi-Fi adapter" | Pull the adapter out and plug it in again. Only the TP-Link Archer T2U Nano with the USB ID `2357:011e` is supported |
 | `status`: "waiting: an iPhone is on the cable" | Unplug the phone's cable |
 | `status`: "waiting: no phone with CarPlay or Android Auto on Bluetooth" | Connect the phone to the car in iDrive's Bluetooth menu. If it is connected and this stays, see the next line |
-| **The phone is on the car's Bluetooth, but CarPlay or Android Auto never starts** | The coding `BTAS_IAP` may be off. A sign of it: no cover art in iDrive when music plays from an iPhone over Bluetooth. How to see it and set it: [The coding BTAS_IAP](DETAILS.md#the-coding-btas_iap) |
+| **iDrive shows "Wireless needs coding: set BTAS_IAP = aktiv in HU_NBT"** | The NBT's iPod program does not run, and the NBT did not let us open the iPhone's channel. It needs [the coding BTAS_IAP](DETAILS.md#the-coding-btas_iap) |
+| **The update said "NOT FINISHED"** | Do the update once more: it goes on from where it stopped |
+| **The phone is on the car's Bluetooth, but CarPlay or Android Auto never starts** | The coding `BTAS_IAP` may be off, and opening the channel without it did not work. A sign of it: no cover art in iDrive when music plays from an iPhone over Bluetooth. How to see it and set it: [The coding BTAS_IAP](DETAILS.md#the-coding-btas_iap) |
 | `status`: "this phone is not ready (connect it with the cable once)" | Plug the phone's cable in in place of the adapter, wait until CarPlay or Android Auto shows, then put the adapter back |
 | `status`: "5 failures in a row" | Pull the adapter out and plug it in again, or switch the ignition off and on: then it tries again |
 | `status`: "waiting: Bluetooth does not answer", or **Android Auto does not come back** after `stop`, `install`, `uninstall` or `disable` | Restart the NBT |
@@ -89,7 +91,7 @@ More in [Limits of the design](HOW-IT-WORKS.md#limits-of-the-design).
 
 Seen, and not solved.
 
-- **Stopping our program while Android Auto runs** (`stop`, `install`, `uninstall`, `disable`) can leave the car's Bluetooth unable to take
+- **Stopping our program while Android Auto runs** (`stop`, `uninstall`, `disable`; `update` refuses) can leave the car's Bluetooth unable to take
   Android Auto again until the head unit restarts (seen 3 times in 5). Do it while CarPlay runs or no phone is connected.
 - **Once the head unit restarted by itself during wireless Android Auto** (with an earlier version): the NBT's own video decoder crashed
   after only a few pictures had come through. After the restart Android Auto connected again by itself. Seen once; the cause is not known

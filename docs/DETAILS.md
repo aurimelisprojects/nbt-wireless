@@ -17,6 +17,8 @@ What most people do not need for the installation. The short way is in the [READ
 | `--no-android` | CarPlay only |
 | `--touchpad` | also the iDrive Touch pad program ([src/touchpad/](../src/touchpad/README.md)); `--no-touchpad` switches it off again. Without either, an update keeps the choice |
 
+**`update`** puts the version of this folder in place of the installed one, in one go: it stops the old one, makes a backup, installs, starts, and switches the automatic start on again if it was on. It keeps everything chosen at the installation; an option given with it changes that. Not while Android Auto is running. To allow other phones again after `--own-only`, or Android again after `--no-android`: `stop`, then `install` without the option, `start`, `enable`.
+
 **Windows, with an option:** open the unpacked folder, click its address bar, type `cmd`, press Enter, and give `nbt-wireless.bat` the command, for example
 `nbt-wireless.bat install --touchpad`. It takes everything that `python3 install.py` takes. With `--host` and `--port` alone the menu opens and uses them for every command. [The experimental window](WINDOW.md) takes no options.
 
@@ -27,7 +29,7 @@ The Wi-Fi network is called `nbt-wireless-` and 4 random characters, for example
 
 ## The coding BTAS_IAP
 
-**The head unit may need the coding `BTAS_IAP` = `aktiv`** (iAP over Bluetooth). Both phones start over this one Bluetooth channel of the NBT before they join the Wi-Fi: the iPhone talks to the NBT on it, and for Android Auto this add-on borrows the same channel. It was only tried in a car where the channel works; whether it works without the coding is not known, for either phone. The host program's author found it switched off on his test car although the order option 6NR was there, and gives this sign: with the coding off, iDrive shows **no cover art** when music plays from an iPhone over Bluetooth. If your phone connects over Bluetooth but wireless CarPlay or Android Auto never starts, code the head unit (`HU_NBT`) with BimmerCode (expert mode) or E-Sys, then connect the phone again from iDrive.
+**The head unit may need the coding `BTAS_IAP` = `aktiv`** (iAP over Bluetooth). Both phones start over this one Bluetooth channel of the NBT before they join the Wi-Fi: the iPhone talks to the NBT on it, and for Android Auto this add-on borrows the same channel. When the coding is off, the NBT does not open that channel and its iPod program does not run. This add-on notices that and opens the channel itself, without changing the coding; it lasts until the NBT restarts. **We tried it in our car with the NBT's iPod program stopped and its Bluetooth service taken away in memory; not yet in a car whose coding is really off.** If the NBT refuses, the CarPlay page in iDrive shows "Wireless needs coding: set BTAS_IAP = aktiv in HU_NBT" for 25 s: then it does need the coding. `check` shows a note when the NBT's iPod program does not run, and `logs` then has the line "we open the iPhone's channel ourselves". The host program's author found it switched off on his test car although the order option 6NR was there, and gives this sign: with the coding off, iDrive shows **no cover art** when music plays from an iPhone over Bluetooth. If your phone connects over Bluetooth but wireless CarPlay or Android Auto still never starts, code the head unit (`HU_NBT`) with BimmerCode (expert mode) or E-Sys and restart the NBT. If that is not enough, delete the phone in iDrive and the car on the phone, and pair them again.
 
 ## The iDrive Touch pad
 
@@ -75,7 +77,7 @@ and are not removed by `uninstall`; its comparison with the backup lists them as
 |---|---|
 | Other cars | We have seen 50+ people write on social networks and other platforms that it works in theirs. The details below are from our own car |
 | Our car | An F31 with the original NBT; Wi-Fi adapter TP-Link Archer T2U Nano (AC600, chip RTL8821AU); 5 GHz, channel 36; the host program nbt-aacp 2026.12.14.48 (commit `be19f03`) |
-| This version in our car | The programs of this version are byte for byte the ones installed in that car on 2026-12-20 and used since. They are installed there under the earlier version number v2026.12.20.2: only the version file differs |
+| This version in our car | v2026.12.23 is installed there. This test version ran in it on 2026-12-24 from memory, not installed: wireless CarPlay with the NBT's iPod program stopped connected 3 times out of 3, in 32 to 34 s, and the message on the screen was seen. Afterwards one waiting time in `wireless.sh` was made longer. `update` was not tried in a car |
 | Wireless CarPlay | on screen about 20–27 s after it was started, with the English connecting animation |
 | Wireless Android Auto | one Android phone (a Nothing Phone (1) with Android 15); a call to it was heard while CarPlay was playing |
 | Switching phones | without restarting the head unit: iPhone → Android about **20 s**, Android → iPhone about **22 s** (each measured once) |

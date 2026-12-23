@@ -20,7 +20,7 @@ BEFORE = {"": "", "patch": "Unplug the phone's cable and put the Wi-Fi adapter i
 FIRST = (("main", "A  Main program", "Downloads and installs nbt-aacp"), ("restart", "B  Restart the NBT", "Needed before it runs"))
 STEPS = (("check", "1  Check", "Only reads: can it be installed?"), ("install", "2  Install", "A backup on this computer, then copies the files"),
          ("start", "3  Start", "Starts it now, until the car's next restart"), ("enable", "4  Enable", "From now on it starts by itself"))
-MORE = (("download", "Download nbt-aacp"), ("status", "Status"), ("logs", "Save logs"), ("stop", "Stop"), ("disable", "Disable"), ("uninstall", "Uninstall"))
+MORE = (("update", "Update"), ("download", "Download nbt-aacp"), ("status", "Status"), ("logs", "Save logs"), ("stop", "Stop"), ("disable", "Disable"), ("uninstall", "Uninstall"))
 # after a command that worked: what now, and the step that is marked
 NEXT = {"download": ("nbt-aacp is in this folder now. In the car: Connect, then Fresh.", None),
         "main": ("nbt-aacp is installed. Next: B Restart the NBT.", "restart"),
@@ -31,8 +31,9 @@ NEXT = {"download": ("nbt-aacp is in this folder now. In the car: Connect, then 
         "start": ("Wait for CarPlay or Android Auto on the car's screen; Status says what it is waiting for. When it has worked for a while: 4 Enable. "
                   "Without Enable, nothing comes after a restart of the car.", "enable"),
         "enable": ("Done. You can close this window and unplug the ENET cable.", None),
+        "update": ("Updated. Wait for CarPlay or Android Auto on the car's screen, then you can close this window and unplug the ENET cable.", None),
         "status": ("", None), "logs": ("The logs are private: do not publish them as they are.", None),
-        "stop": ("Stopped. To update: 2 Install, 3 Start, 4 Enable.", None),
+        "stop": ("Stopped. 3 Start starts it again.", None),
         "disable": ("Switched off. Unplug the Wi-Fi adapter. 4 Enable switches it on again.", None),
         "uninstall": ("Removed. Unplug the Wi-Fi adapter.", None)}
 
@@ -81,7 +82,7 @@ def look(n, out):
     if not have: out("note    nbt-aacp, the main program, is not installed: choose Fresh. The patch alone does nothing without it"); return "fresh"
     out("good    nbt-aacp is installed: slot %s, %s" % (slot, have))
     if not install.plain(have).startswith(OFFICIAL.split("-")[0]): out("note    we tried ours only with nbt-aacp %s. Fresh installs that one" % OFFICIAL)
-    if i.there(install.H): out("good    nbt-wireless is installed too" + (", and it runs" if i.running() else ""))
+    if i.there(install.H): out("good    nbt-wireless is installed too" + (", and it runs" if i.running() else "") + ". The Update button puts this version in its place, all in one")
     out("If CarPlay or Android Auto works over the cable, only the patch is needed. If it does not work even over the cable, choose Fresh."); return "patch"
 
 
@@ -236,12 +237,12 @@ class Window:
         return messagebox.askyesno("nbt-wireless", text, parent=self.root)
     def typed_yes(self, text):
         """this text, and a yes typed by hand; what was typed, or nothing"""
-        tk, ttk = self.tk, self.ttk; d = tk.Toplevel(self.root); d.title("Install"); d.transient(self.root); d.resizable(False, False); got = tk.StringVar(); r = [""]
+        tk, ttk = self.tk, self.ttk; d = tk.Toplevel(self.root); d.title("nbt-wireless"); d.transient(self.root); d.resizable(False, False); got = tk.StringVar(); r = [""]
         f = ttk.Frame(d, padding=16); f.pack(); ttk.Label(f, text=text, wraplength=460, justify="left").pack(anchor="w")
         ttk.Label(f, text="Type yes to go on:").pack(anchor="w", pady=(14, 4)); e = ttk.Entry(f, textvariable=got, width=12); e.pack(anchor="w"); b = ttk.Frame(f); b.pack(anchor="e", pady=(14, 0))
         def ok(*_):
             if got.get().strip().lower() == "yes": r[0] = got.get(); d.destroy()
-        i = ttk.Button(b, text="Install", command=ok); i.pack(side="left", padx=8); ttk.Button(b, text="Cancel", command=d.destroy).pack(side="left"); i.state(["disabled"])
+        i = ttk.Button(b, text="Go on", command=ok); i.pack(side="left", padx=8); ttk.Button(b, text="Cancel", command=d.destroy).pack(side="left"); i.state(["disabled"])
         got.trace_add("write", lambda *_: i.state(["!disabled" if got.get().strip().lower() == "yes" else "disabled"])); e.bind("<Return>", ok); d.bind("<Escape>", lambda _: d.destroy())
         d.geometry("+%d+%d" % (self.root.winfo_rootx() + 120, self.root.winfo_rooty() + 120)); d.grab_set(); e.focus_force(); self.root.wait_window(d); return r[0]
     def close(self):

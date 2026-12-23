@@ -30,6 +30,10 @@ K() { o=$($T/sim_who "$1" 2>&1); r=$?; o=$(echo "$o" | sed -n 's/=0.*//p' | tr '
 K i 0 "iphone " "an iPhone"; K a 0 "android " "an Android phone"; K b 0 "android " "an Android phone connected anew"; K ib 0 "iphone android " "an iPhone and an Android phone connected anew"
 K ia 0 "iphone android " "both"; K ai 0 "android iphone " "both, the other way round"; K A 0 "android " "an Android phone while IAP is borrowed"; K AI 0 "android iphone " "both while IAP is borrowed"
 K m 0 "other " "a Mac"; K n 0 "other " "the services are not known yet"; K iiam 0 "iphone iphone android other " "four"; K - 0 "" "nothing is connected"; K x 3 "" "Bluetooth does not answer"
+$CC -w -c bluetooth/sim_reg.c -o $T/sim_reg.o && $CC $T/btlink.o $T/sim_reg.o -o $T/sim_reg || { echo "BAD    btlink does not compile"; exit 2; }
+R() { local w=$1 t=$2; shift 2; o=$($T/sim_reg "$@" 2>&1); [ $? = $w ]; OK $? "$t"; }
+R 0 "coding off: the iPhone's service is registered as the car does it" NONE; R 0 "it was registered already" DEFAULT; R 1 "the NBT refuses it" INVALID_PARAM; R 3 "no answer to the registration" silent
+R 0 "the channel opens: the service listed by name" name c; R 0 "listed by its number" number c; R 0 "by its number in capitals" NUMBER c; R 1 "not listed: not connected" absent c
 $T/sim_who i | grep -qx 'iphone=00:AB:22:33:44:55'; OK $? "the address in capitals"
 
 for x in ap link usb; do v=p_$x; wait ${!v}; r=$?; echo "== wifi: $x"; cat $T/$x.txt; OK $r "$x"; done

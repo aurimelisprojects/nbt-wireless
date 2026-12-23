@@ -11,6 +11,15 @@ if [ "$1" = restore ]; then   # only the second half, with what was saved: nobod
   [ -s $D/args -a -s $D/env ] || { echo "no saved arguments" >> $LOG; exit 1; }
   echo "starting it with the saved arguments" > $LOG
 else
+NONE=
+# The coding BTAS_IAP is off: BMW's program never runs, there is nothing to stop and nothing to bring back, wireless.sh opens the channel.
+# With saved arguments it did run since the NBT started: then something is wrong, as before
+if [ $# -eq 1 -a "$1" != check -a ! -s $D/args ]; then
+  t=0; while [ -z "$P" -a $t -lt 8 ]; do sleep 1; t=$((t+1)); P=$(find_it); done
+  set -- "$1" $P; [ $# -eq 1 ] && NONE=1
+fi
+if [ -n "$NONE" ]; then echo "no iPod program of BMW's is running, nothing to be stopped" > $LOG
+else
 if [ $# -ne 2 ]; then echo "not exactly one process found: $P - doing nothing" > $LOG; exit 1; fi
 pidin -p $2 ar | while read p n a; do [ "$n" = "$ME" ] && echo "$a"; done > $D/args
 pidin -p $2 env | while read p n e; do [ "$p" = "$2" ] && echo "$e"; done > $D/env
@@ -20,12 +29,14 @@ echo "stopping $2" > $LOG; kill -TERM $2
 t=0; while [ -n "$(find_it)" -a $t -lt 10 ]; do sleep 1; t=$((t+1)); done
 if [ -n "$(find_it)" ]; then echo "did not stop" >> $LOG; exit 1; fi
 echo "stopped" >> $LOG
+fi
 t=0; while [ ! -f $D/done -a $t -lt $1 ]; do sleep 1; t=$((t+1))
   [ -z "$OWNER" ] || kill -0 $OWNER 2>/dev/null || { echo "the controller $OWNER is gone" >> $LOG; slay -f -s TERM nbtwifi >/dev/null 2>&1; break; }; done
 fi
 rm -f /fs/ram3/nbt-usb/on; N=/fs/ram3/nbt-aa-native; if [ -f $N/nbt_carplay.real ]; then x=; [ -f $N/nbt_carplay ] && read x < $N/nbt_carplay 2>/dev/null
   case "$x" in "#!"*|"") mv -f $N/nbt_carplay.real $N/nbt_carplay;; *) rm -f $N/nbt_carplay.real;; esac; fi   # a fresh real one is there already: keep it
 slay -f -s TERM btlink >/dev/null 2>&1; sleep 2
+[ -z "$NONE" ] || { echo "btipod: BMW's program did not run before either, nothing to bring back" >> $LOG; echo finished >> $LOG; exit 0; }
 if [ -n "$(find_it)" ]; then echo "BMW already started it itself: $(find_it)" >> $LOG
 else
   # subshell: BMW's environment stays out of the rest of this script

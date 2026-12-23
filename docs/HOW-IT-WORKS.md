@@ -18,7 +18,7 @@ Android ──Bluetooth──▶ NBT's Bluetooth service ──/dev/IAP1──�
 
 | Folder | What it does |
 |---|---|
-| `src/controller/` | `wireless.sh` waits for the ignition, the adapter and a phone, starts everything in order, watches it, and puts everything back at the end. `bmw_iap.sh` stops the NBT's iPod program while we use its Bluetooth channel, and starts it again whatever happened to us. `cluster-trace.sh` is the launcher (see "Starting by itself"); `VERSION` is the version |
+| `src/controller/` | `wireless.sh` waits for the ignition, the adapter and a phone, starts everything in order, watches it, and puts everything back at the end. `bmw_iap.sh` stops the NBT's iPod program while we use its Bluetooth channel, and starts it again whatever happened to us; when it does not run at all (the coding `BTAS_IAP` is off), `btlink` registers the iPhone's Bluetooth service instead of the NBT. `cluster-trace.sh` is the launcher (see "Starting by itself"); `VERSION` is the version |
 | `src/wifi/` | `nbtwifi` and `nbtwifi-aa`: Linux's rtw88 driver (`rtw88/`) as an ordinary program, a WPA2 access point with DHCP and mDNS, and the link to the host program (`src/carlink.c`) |
 | `src/bluetooth/` | `btlink.c` carries the iPhone's iAP2 between the NBT's Bluetooth service and `nbtwifi`; `aabt.c` starts wireless Android Auto: it lends the NBT's `IAP` service to the Android phone for the session, then gives it back |
 | `src/usb-shim/` | Stand-ins for `libusbdi.so.2`, loaded only by the host program's two phone programs. To them our Wi-Fi looks like a USB device they know already |

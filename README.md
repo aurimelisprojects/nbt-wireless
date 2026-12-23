@@ -54,7 +54,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 - The USB Wi-Fi adapter **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`. It goes into the USB port where the phone's cable was.
 - A computer: **Windows** 10 or 11, 64-bit, with nothing else to install; or **macOS or Linux** with [Python ↗](https://www.python.org/downloads/) 3.9 or newer (`python3 --version` shows it).
 - Your **phone paired** with the car over Bluetooth, and **"Maintain Bluetooth" off** in nbt-aacp's settings in iDrive (then restart the NBT and wait a minute).
-- Perhaps the coding **`BTAS_IAP` = `aktiv`** in `HU_NBT`, with BimmerCode (expert mode) or E-Sys. Signs that it is off: the phone is on Bluetooth but wireless never starts, and iDrive shows no cover art
+- Perhaps, the coding **`BTAS_IAP` = `aktiv`** in `HU_NBT`, with BimmerCode (expert mode) or E-Sys. Signs that it is off: the phone is on Bluetooth but wireless never starts, and iDrive shows no cover art
   when music plays from an iPhone over Bluetooth ([more about it](docs/DETAILS.md#the-coding-btas_iap)).
 
 ## Install
@@ -108,7 +108,15 @@ Nothing is installed on your computer: Python is in the folder. Keep the folder,
 
 An error already on the computer? See [The computer part](docs/TROUBLESHOOTING.md#the-computer-part).
 
-**Updating:** `stop` (while CarPlay runs or no phone is connected, not during Android Auto), `install`, `start`, `enable`. Pairing and Wi-Fi name are kept. After updating nbt-aacp, run `install` again too.
+### Update
+
+nbt-wireless is in the car already? Download and unpack the new version, connect as above, then only one step, not while Android Auto is running:
+
+- **Windows:** double-click `nbt-wireless.bat`, type **`U`**, then `yes`.
+- **macOS, Linux:** `python3 install.py update`
+
+It stops the old version, makes a backup, installs and starts the new one. Pairing, Wi-Fi name, your options and the automatic start stay as they were. Do the same after updating nbt-aacp.
+
 All options, also for Windows: [Details](docs/DETAILS.md#options-of-install).
 
 ### Check the result in iDrive

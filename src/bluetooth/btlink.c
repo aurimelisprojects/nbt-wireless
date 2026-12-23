@@ -4,6 +4,8 @@
  * The NBT's io-fs-media reads /dev/IAP1 too, so it must not be running meanwhile.
  * btlink <iphone> s: is it connected (exit 0 yes, 1 no, 3 the Bluetooth service did not answer); c: the channel anew for the NBT's program;
  *   w (btlink - w): every phone connected now, one word each: iphone=<address> android=<address> other=<address> (exit 0, 3 no answer)
+ *   r: the coding BTAS_IAP is off, so Connectivity did not register the iPhone's service: we do it, exactly as it would (until the NBT restarts;
+ *     exit 0 it is there, 1 the NBT refused). After aabt gave 'IAP' back this way, the iPhone's channel opened (car 2026-12-20)
  *   d: the stuck link: the whole iPhone off the car's Bluetooth, then wait until it is back by itself with its channel (car 2026-12-14)
  * Waits until carlink says "go", takes the iPhone's IAP service from the NBT's iPod helper, tells carlink the address, relays. */
 typedef unsigned size_t;
@@ -30,13 +32,26 @@ static int call(const char *f, const char *inst, int loud)
         if (strstr(buf, "RESP") && strstr(buf, want)) { char *e = strstr(buf, " error="); int bad = !strstr(buf, "ERROR_NONE"); if (bad && loud) out(f, e ? e : buf); return bad; }
     }
 }
-/* 1 connected, 0 not, -1 unknown: the place of 'IAP' in service_list, then the same place in connection_state_list */
+/* the iPhone's service as Connectivity registers it: a client (DevA), the car calls the iPhone. ERROR_DEFAULT: it is there already */
+static int reg(void)
+{
+    char m[300], want[24], *e; int n;
+    snprintf(m, sizeof m, "CALL NBTWL:%d BSS_GAP_SppUuidRegister name='IAP' uuidReg='' uuidCon='00000000-DECA-FADE-DECA-DEAFDECACAFE' type=DevA;", ++id);
+    snprintf(want, sizeof want, "NBTWL:%d ", id); say(m);
+    do { n = read(fd, buf, sizeof buf - 1); if (n <= 0) return 3; buf[n] = 0; } while (!(strstr(buf, "RESP") && strstr(buf, want)));
+    if (strstr(buf, "ERROR_NONE")) { out("the iPhone's service is registered", ""); return 0; }
+    if (strstr(buf, "ERROR_DEFAULT")) { out("the iPhone's service was there already", ""); return 0; }
+    e = strstr(buf, " error="); out("the iPhone's service is refused:", e ? e : buf); return 1;
+}
+/* 1 connected, 0 not, -1 unknown: the place of 'IAP' in service_list (or of its number, when the phone connected before the service was
+ * registered), then the same place in connection_state_list */
 static int iap_state(void)
 {
     char m[200], want[24], *p, *q, *e; int n, i = 0;
     snprintf(m, sizeof m, "CALL NBTWL:%d BSS_GAP_ServiceListGet address='%s';", ++id, phone); snprintf(want, sizeof want, "NBTWL:%d ", id); say(m);
     do { n = read(fd, buf, sizeof buf - 1); if (n <= 0) return -1; buf[n] = 0; } while (!(strstr(buf, "RESP") && strstr(buf, want)));
     p = strstr(buf, "service_list={"); e = strstr(buf, "'IAP'"); q = strstr(buf, "connection_state_list={");
+    if (!e) e = strstr(buf, "deca-fade-deca-deafdecacafe"); if (!e) e = strstr(buf, "DECA-FADE-DECA-DEAFDECACAFE");
     if (!p || !e || !q || e > q) return -1;
     for (; p < e; ++p) i += *p == ',';
     for (; i; ++q) { if (!*q) return -1; i -= *q == ','; }
@@ -99,7 +114,7 @@ int main(int argc, char **argv)
     unsigned char b[4096]; int n, t, one = 1, test = 0, good = 0, round = 0; unsigned total = 0, began, sent;
     if (argc < 2) return 2;
     phone = argv[1];
-    if (argc > 2) test = argv[2][0] == 'c' ? -1 : argv[2][0] == 's' ? -2 : argv[2][0] == 'd' ? -3 : argv[2][0] == 'w' ? -4 : argv[2][0] - '0';   /* s: is the iPhone connected (exit 0) */      /* c: only connect IAP1 anew, for the NBT's own program */      /* btlink <iphone> <1..9>: only Bluetooth, iAP2 greeting that many times */
+    if (argc > 2) test = argv[2][0] == 'c' ? -1 : argv[2][0] == 's' ? -2 : argv[2][0] == 'd' ? -3 : argv[2][0] == 'w' ? -4 : argv[2][0] == 'r' ? -5 : argv[2][0] - '0';   /* s: is the iPhone connected (exit 0) */      /* c: only connect IAP1 anew, for the NBT's own program */      /* btlink <iphone> <1..9>: only Bluetooth, iAP2 greeting that many times */
     if (!test) {
     for (t = 0; t < 600; ++t) { s = socket(2, 1, 0); if (connect(s, to, 16) == 0) break; close(s); s = -1; delay(200); }
     if (s < 0) { out("carlink is not there", ""); return 1; }
@@ -108,7 +123,7 @@ int main(int argc, char **argv)
     if (read(s, b, 3) != 3) { out("carlink ended", ""); return 1; }
     }
 again:
-    signal(14, late); alarm(test == -2 || test == -4 ? 8 : test == -1 ? 30 : 60);
+    signal(14, late); alarm(test == -2 || test == -4 || test == -5 ? 8 : test == -1 ? 30 : 60);
     if (fd < 0) {
     fd = open("/dev/scp_pss", 2); if (fd < 0) { out("scp_pss: ", strerror(errno)); return 1; }
     say("CTRL REGS NBTWL GCF_Version='1.0' INFO='NBTWL:wireless CarPlay' VERSION='1.0' CONFIG={ };");
@@ -116,6 +131,7 @@ again:
     }
     if (test == -2) { int o, f = near(&o); printf("btlink: iPhone %s, others %d\n", f < 0 ? "unknown" : f ? "connected" : "absent", o); return f < 0 ? 3 : !f; }
     if (test == -4) return who();
+    if (test == -5) return reg();
     if (test == -3) {
         char m[200], want[24]; int o, f = near(&o);
         if (f != 1) { out(f ? "Bluetooth state unknown" : "iPhone absent", ""); return f ? 3 : 1; }

@@ -21,15 +21,17 @@ ITEMS = (("check", "only reads: can it be installed?"),
          ("stop", "stops it now"),
          ("disable", "stops it now, and no automatic start any more"),
          ("uninstall", "removes everything of ours. Asks first"))
+UPDATE = "nbt-wireless is in the car already? This version in its place, all in one"
 # after a command that worked: what now, and the command that the menu points at
-NEXT = {"check": ("Everything needed is there. Next: 2 (Install).", "install"),
+NEXT = {"check": ("Everything needed is there. Next: 2 (Install), or U (Update) if nbt-wireless is in\n  the car already.", "install"),
         "install": ("Next: 3 (Start).", "start"),
+        "update": ("Done. Wait for CarPlay or Android Auto on the car's screen, then you can close this\n  window and unplug the ENET cable.", None),
         "start": ("Now wait for CarPlay or Android Auto on the car's screen. Nothing comes? 5 (Status)\n"
                   "  says what it is waiting for.\n"
                   "  When it has worked for a while: 4 (Enable). WITHOUT IT, NOTHING COMES AFTER A\n"
                   "  RESTART OF THE CAR.", "enable"),
         "enable": ("Done: you can close this window and unplug the ENET cable.", None),
-        "stop": ("To update: 2 (Install), 3 (Start), 4 (Enable).", None),
+        "stop": ("3 (Start) starts it again.", None),
         "disable": ("Unplug the Wi-Fi adapter. 4 (Enable) switches the automatic start on again.", None),
         "uninstall": ("Unplug the Wi-Fi adapter.", None)}
 
@@ -87,7 +89,7 @@ class Menu:
     def do(self, command):
         print("\n--- %s ---\n" % command.capitalize())
         try: good = self.call(command)
-        except KeyboardInterrupt: good = False; print("\n  Stopped by you." + (" Choose the same again to finish it." if command in ("install", "uninstall") else ""))
+        except KeyboardInterrupt: good = False; print("\n  Stopped by you." + (" Choose the same again to finish it." if command in ("install", "update", "uninstall") else ""))
         except Exception as e: good = False; print("\nPROBLEM: %s: %s" % (e.__class__.__name__, e))      # the connection broke inside the SSH library
         if good:
             text, self.next = NEXT.get(command, ("", self.next))
@@ -97,18 +99,18 @@ class Menu:
     def show(self):
         print("\n  nbt-wireless %s\n" % install.local("src/controller/VERSION").decode().strip())
         for i, (c, text) in enumerate(ITEMS, 1): print("  %s %d  %-10s %s" % ("->" if c == self.next else "  ", i, c.capitalize(), text))
-        print("     0  Exit\n")
+        print("\n     U  %-10s %s\n     0  Exit\n" % ("Update", UPDATE))
 
     def run(self):
         print("\n  Before you start: park the car, connect the ENET cable, switch the ignition on.\n"
               "  Unplug the phone's cable and put the Wi-Fi adapter in its place. CarPlay or\n"
               "  Android Auto must already have worked over the cable (nbt-aacp).")
-        names = {str(i): c for i, (c, _) in enumerate(ITEMS, 1)}
+        names = {str(i): c for i, (c, _) in enumerate(ITEMS, 1)}; names["u"] = "update"
         try:
             while True:
-                self.show(); a = input("  Type a number and press Enter: ").strip().lower(); a = names.get(a, a)
+                self.show(); a = input("  Type a number (or U) and press Enter: ").strip().lower(); a = names.get(a, a)
                 if a in ("0", "exit"): return 0
-                if a not in names.values(): print("\n  Only the numbers 0 to %d." % len(ITEMS)); continue
+                if a not in names.values(): print("\n  Only the numbers 0 to %d, or U." % len(ITEMS)); continue
                 self.do(a); input("\n  Press Enter for the menu ")
         except (EOFError, KeyboardInterrupt): print(); return 0
 

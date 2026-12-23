@@ -17,6 +17,8 @@ The same installer as in the usual Windows zip, but with buttons. It also checks
 5. When it works over the cable: put the Wi-Fi adapter in its place, then press **1 Check**, **2 Install**, **3 Start**, and when it has worked for a while **4 Enable**.
    Without Enable, nothing comes after a restart of the car.
 
+**nbt-wireless is in the car already?** Connect, then only **Update**: this version in its place, all in one.
+
 **No internet in the car?** Press **Download nbt-aacp** at home; that works without the car. The file stays in the folder.
 
 ## Something does not work

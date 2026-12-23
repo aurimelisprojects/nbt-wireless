@@ -1,5 +1,19 @@
 # Changelog
 
+## v2026.12.24-rc1
+
+For testing: wireless CarPlay without the coding `BTAS_IAP`, and updating in one step.
+
+- **Without the coding `BTAS_IAP`:** when the NBT's iPod program does not run, the start no longer ends with "could not stop BMW's iPod program: not exactly one process found". The add-on
+  registers the iPhone's Bluetooth service itself, in the way the NBT does it with the coding on. The coding is not changed. Tried in our car with the NBT's iPod program stopped and its
+  service taken away in memory: an iPhone paired anew and one paired before both connected, in 32 to 34 s. **Not yet tried in a car whose coding is really off**, nor with Android Auto
+  in that state.
+- If the NBT refuses the service, the CarPlay page in iDrive says so for 25 s: "Wireless needs coding: set BTAS_IAP = aktiv in HU_NBT".
+- **`update`: one command instead of `stop`, `install`, `start`, `enable`** (in the Windows menu `U`, in the experimental window the button "Update"). It asks once, and keeps the pairing, the
+  Wi-Fi name, the options chosen at the installation and the automatic start. Broken off? The same again finishes it. While Android Auto runs it refuses. Not tried in a car yet.
+- The controller waits longer (40 s instead of 15) for the NBT's iPod program to stop, for a busy NBT.
+- `check` shows a note when the NBT's iPod program does not run, and which version of ours is installed.
+
 ## v2026.12.23
 
 **New: installing from Windows without Python and without typed commands.** The programs that go into the car are the ones of v2026.12.20.3, byte for byte: if that version works in your

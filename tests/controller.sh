@@ -24,7 +24,7 @@ HOLD_T="cp_hold_back cp_hold_away cp_hold_gone cp_hold_none cp_hold_short"
 FOUND_T="departures listen_lines other_device other_number bt_old bt_failed bt_gone airplane \
 key_connecting cable_connecting cp_connecting adapter_connecting stop_connecting hangs_ready \
 diagnostics stuck stuck_call stuck_no_help bt_silent stuck_returning knob_waiting $ANY_T \
-aabt_ended $SWITCH_T $HOLD_T"
+aabt_ended uncoded uncoded_android $SWITCH_T $HOLD_T"
 ALL="${*:-basic known_wifi vanishes cold cold_iphone cable android leaves breaks crashes bmw \
 ignition short_ignition no_key adapter no_adapter address restart kill9 kill9_bmw bmw_recovery \
 stale_pid three_at_once second_bt guard reboots stopping $FOUND_T}"
@@ -259,6 +259,11 @@ Y
   X $T/h/btlink <<'Y'
 #!/bin/bash
 echo "$1 $2" >> $T/c/btcalls
+[ "$2" = r ] && {
+  [ -f $T/c/refuses ] && { echo "btlink: the iPhone's service is refused: error=BSS_GAP_ERROR_INVALID_PARAM"; exit 1; }
+  echo x >> $T/c/registered
+  exit 0
+}
 [ "$2" = w ] && {
   [ -f $T/c/bt_mute ] && { echo "btlink: no answer from the Bluetooth service"; exit 3; }
   cat $T/c/connected 2>/dev/null
@@ -404,6 +409,7 @@ OK() {
 
 connected() { until_ 60 '[ "$(L "iPhone connected$")" -ge '$1' ]'; }
 wired() { grep -c "^cable lib=/lib" $T/c/runs 2>/dev/null; }
+NOBMW=" iPod_programs:0"   # what left() says when only BMW's iPod program is missing (coding off)
 # what is left? empty: nothing
 left() {
   local r=
@@ -1125,6 +1131,60 @@ for sc in $ALL; do
       connected 2
       OK "the next controller cleans up and connects" \
         '[ "$(L "iPhone connected$")" = 2 ] && [ "$(L leftover)" -ge 1 ]'
+      finish
+      ;;
+    uncoded)
+      # the coding BTAS_IAP is off: BMW's iPod program never runs
+      setup
+      kill $(P "io-fs-media -dipod")
+      ns
+      ctl
+      connected 1
+      OK "without BMW's iPod program: we register the iPhone's service and connect" \
+        '[ "$(L "iPhone connected$")" = 1 ] && [ "$(wc -l < $T/c/registered)" -eq 1 ] && [ "$(L "failed")" = 0 ]'
+      key 0 0
+      until_ 60 '[ "$(left)" = "$NOBMW" ]'
+      OK "nothing is left, and BMW's program is not started: it did not run before" \
+        '[ "$(left)" = "$NOBMW" ] && [ ! -f $T/c/bmwstarts ] && [ "$(L "nothing to bring back")" = 1 ] && [ "$(L "starting it")" = 0 ]'
+      key 1 1
+      connected 2
+      OK "ignition on: again" '[ "$(L "iPhone connected$")" = 2 ]'
+      $SH $T/h/wireless.sh stop > /dev/null
+      touch $T/c/refuses
+      rm -f $T/c/wifi
+      ctl
+      until_ 90 '[ "$(L "did not take the iPhone.s service")" -ge 1 ]'
+      OK "the NBT refuses it: says that the coding is needed, starts nothing" \
+        '[ "$(L "BTAS_IAP is needed")" -ge 1 ] && [ ! -f $T/c/wifi ]'
+      until_ 60 'grep -q "BTAS_IAP = aktiv" $T/ram/nbt-aa-step 2>/dev/null'
+      OK "the page shows it: $(cat $T/ram/nbt-aa-step 2>/dev/null)" \
+        'grep -q "BTAS_IAP = aktiv" $T/ram/nbt-aa-step && [ "$(wired)" = 0 ]'
+      until_ 90 '[ "$(L "on the screen: ")" -ge 1 ] && [ ! -f $T/ram/nbt-usb/on ] && [ ! -f $T/ram/nbt-aa-native/nbt_carplay.real ]'
+      OK "afterwards the host program's own nbt_carplay is back" \
+        '[ ! -f $T/ram/nbt-usb/on ] && [ ! -f $T/ram/nbt-aa-native/nbt_carplay.real ] && cmp -s $T/c/elf $T/ram/nbt-aa-native/nbt_carplay'
+      $SH $T/h/wireless.sh stop > /dev/null
+      rm -f $T/c/refuses $T/c/registered
+      ( /bin/sleep .6; exec $T/bin/io-fs-media -dipod,acp=x,transport=ser:nosyncbyte:dev=/dev/IAP1,mount=/fs/btipod,playback ) </dev/null >/dev/null 2>&1 &
+      disown
+      rm -f $T/ram/nbt-wl/log $T/ram/nbt-wl/log.prev
+      ctl
+      connected 1
+      OK "BMW's program comes a moment later: stopped as always, nothing registered" \
+        '[ "$(L "iPhone connected$")" = 1 ] && [ "$(L "ourselves")" = 0 ] && [ ! -f $T/c/registered ]'
+      finish
+      ;;
+    uncoded_android)
+      vs android=$A1
+      kill $(P "io-fs-media -dipod")
+      ns
+      ctl
+      touch $T/c/aashow
+      aashow 1
+      OK "Android Auto without BMW's iPod program" '[ "$(L "showing it on the screen")" = 1 ] && [ ! -s $T/c/errors ]'
+      $SH $T/h/wireless.sh stop > /dev/null
+      OK "nothing is left, BMW's program is not started" '[ "$(left)" = "$NOBMW" ] && [ ! -f $T/c/bmwstarts ]'
+      $T/bin/io-fs-media -dipod,acp=x,transport=ser:nosyncbyte:dev=/dev/IAP1,mount=/fs/btipod,playback </dev/null >/dev/null 2>&1 &
+      disown
       finish
       ;;
     bmw_recovery)

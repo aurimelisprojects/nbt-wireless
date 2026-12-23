@@ -4,7 +4,7 @@ NBT has.   install_test.py [dash|ksh]   The connection breaks at every step (bef
 
 The menu and the window of the Windows zips (src/windows/) are tested here too; with RELEASE only what that zip has, on Windows also its .bat files and the window's buttons.
 Once also the way a user does it: the program install.py, over SSH, to a small SSH server on this computer that accepts only what the NBT's
-old one can do. QUICK=1: without the broken connections. RELEASE=<unpacked zip>: tests that one's install.py and files.
+old one can do. QUICK=1: without the broken connections. BREAKS="update": only that one of them. RELEASE=<unpacked zip>: tests that one's install.py and files.
 On Windows the shell is the dash that comes with Git, and file modes are not compared: Windows has none."""
 import concurrent.futures, io, os, re, shutil, socket, stat, subprocess, sys, tempfile, threading, time
 sys.dont_write_bytecode = True
@@ -155,6 +155,18 @@ d.enable(); r = d.uninstall(); OK("uninstalled: everything byte for byte as befo
 l = [read(os.path.join(a, x)) for a, _, c in os.walk(n.r + "/logs") for x in c if x.endswith("session-1.txt")]; OK("logs were copied before, without the password", l and all(x == "events ***" for x in l))
 e = problem(inst(Fake()).logs); OK("logs without an installation: no error", e is None)
 
+print("== update: all in one")
+RUNS = lambda n: os.path.exists(n.r + "/runs"); ON = sorted(INSTALLED + ["trace-cluster"])
+n = Fake(); d = inst(n); e = problem(d.update); OK("nothing installed: says so, writes nothing", "not installed yet" in (e or "") and n.ours() == [] and n.all() == n.before)
+d.install(); d.start(); d.enable(); write(n.f(D.H + "/state/key"), "pairing"); write(n.f(D.H + "/known-phones"), "x\n"); write(n.f(D.H + "/version"), "v2026.12.23\n"); was = read(n.f(D.H + "/conf"))
+e = problem(inst(n, yes=False, tty=lambda: True, ask=lambda t: "no").update); OK("answered no: still runs, automatic start on, nothing changed", "cancelled" in (e or "") and RUNS(n) and n.ours() == ON and read(n.f(D.H + "/version")) == "v2026.12.23\n")
+d = inst(n); d.update(); OK("while it runs, automatic start on: the new one runs, automatic start on, pairing, phones, name and password kept", RUNS(n) and n.ours() == ON and d.intact() == VER and read(n.f(D.H + "/state/key")) == "pairing"
+   and read(n.f(D.H + "/known-phones")) == "x\n" and read(n.f(D.H + "/conf")) == was and read(n.f(D.H + "/starts")) == "0\n" and read(n.f(D.AUTO)).strip() == VER and not os.path.exists(n.f(D.H + "/" + D.WAS)) and "UPDATED to " + VER in OUT[-1])
+os.remove(n.f(D.AUTO)); inst(n).update(); OK("automatic start off: stays off, and it says so", n.ours() == INSTALLED and RUNS(n) and "off, as before" in OUT[-1])
+d = inst(n); d.stop(); d.anyphone = False; d.android = "no"; d.touch = True; d.install(); was = read(n.f(D.H + "/conf")); inst(n).update(); OK("--own-only, --no-android and --touchpad are kept", read(n.f(D.H + "/conf")) == was and "ANDROID=no" in was and "ANYPHONE" not in was and os.path.exists(n.f(D.H + "/touchpad/on")))
+d = inst(n); d.running = lambda: ["1 /x/nbtwifi-aa wpa"]; e = problem(d.update); OK("while Android Auto runs: refused, nothing changed", "Android Auto is running" in (e or "") and RUNS(n) and read(n.f(D.H + "/conf")) == was)
+OK("uninstalled: as before", inst(n).uninstall() is True and n.ours() == [] and n.all() == n.before)
+
 print("== an animation installed earlier by hand")
 n = Fake()
 for x, t in (("langas", "old program"), ("langas.bin", "old pictures"), ("versija", "v48\n"), ("isjungta", "")): write(n.f(D.LA + "/" + x), t)
@@ -257,8 +269,9 @@ if os.path.exists(MENU):
     t, k, m = menus(["1", "", "0"], [""]); OK("no password: back to the menu, nothing done", k == 1 and "nothing was done" in t and "NBT system" not in t and m.next == "check")
     t, k, m = menus(["2", "no", "", "2", "yes", "", "3", "", "4", "yes", "", "5", "", "0"], ["made up"])
     OK("Install (no, then yes), Start, Enable, Status: the password asked for once", k == 1 and "cancelled, nothing was changed" in t and "INSTALLED " + VER in t and "Automatic start: on" in t and n.ours() == sorted(INSTALLED + ["trace-cluster"]) and D.RISK in t and "WITHOUT IT, NOTHING COMES" in t)
+    t, k, m = menus(["u", "no", "", "U", "yes", "", "0"], ["made up"]); OK("U: Update (no, then yes)", k == 1 and "cancelled, nothing was changed" in t and "UPDATED to " + VER in t and "on, as before" in t and n.ours() == sorted(INSTALLED + ["trace-cluster"]))
     t, k, m = menus(["6", "", "7", "", "8", "", "9", "yes", "", "0"], ["made up"]); OK("Logs, Stop, Disable, Uninstall: everything byte for byte as before", "REMOVED" in t and "All files agree with the backup" in t and n.ours() == [] and n.all() == n.before)
-    t, k, m = menus(["12", "", "status", "", "exit"], ["made up"]); OK("another number is refused, a command's name works", "Only the numbers 0 to 9" in t and "Installed: no" in t)
+    t, k, m = menus(["12", "", "status", "", "exit"], ["made up"]); OK("another number is refused, a command's name works", "Only the numbers 0 to 9, or U" in t and "Installed: no" in t)
     s = socket.create_server(("127.0.0.1", 0)); free = s.getsockname()[1]; s.close()
     t, k, m = menus(["1", "", "1", "", "0"], ["made up"], ["--host", "127.0.0.1", "--port", str(free)]); OK("no connection: says so, does not ask for the password again", k == 1 and t.count("no connection to the NBT") == 2 and "Wait a minute" in t)
     t, k, m = menus(["1", "", "0"], [KeyboardInterrupt()]); OK("Ctrl-C at the password: back to the menu", "Stopped by you" in t and m.next == "check")
@@ -304,7 +317,7 @@ if os.path.exists(WINDOW):
     r, t = does("install", ""); OK("Install, Cancel: nothing written", r == "bad" and "cancelled, nothing was changed" in t and D.RISK in t and n.ours() == [] and n.all() == n.before)
     r, t = does("install", "yes"); OK("Install", r == "good" and "INSTALLED " + VER in t and n.ours() == INSTALLED)
     r, t = does("connect"); OK("Connect: ours is installed too", r == "patch" and "nbt-wireless is installed too" in t)
-    r = [does("start"), does("enable", "YES"), does("status"), does("logs"), does("stop"), does("disable")]; OK("Start, Enable, Status, Save logs, Stop, Disable", all(x == "good" for x, _ in r) and "Automatic start: on" in r[2][1])
+    r = [does("start"), does("enable", "YES"), does("status"), does("update", "yes"), does("logs"), does("stop"), does("disable")]; OK("Start, Enable, Status, Update, Save logs, Stop, Disable", all(x == "good" for x, _ in r) and "Automatic start: on" in r[2][1])
     r, t = does("uninstall", ""); OK("Uninstall, No: nothing removed", r == "bad" and n.ours() == INSTALLED)
     r, t = does("uninstall", "YES"); OK("Uninstall: everything byte for byte as before", r == "good" and "All files agree with the backup" in t and n.ours() == [] and n.all() == n.before)
     s = socket.create_server(("127.0.0.1", 0)); free = "127.0.0.1:%d" % s.getsockname()[1]; s.close()
@@ -401,12 +414,16 @@ def breaks(txt, prepare, action):
         if action == "uninstall" and e is not None: OK(w + "automatic start on with an unfinished removal", not os.path.exists(n.f(D.AUTO)) or problem(d.intact) is None)
         if os.path.exists(n.r + "/runs"): os.remove(n.r + "/runs")
         e = problem(getattr(d, action)); OK(w + "failed when repeated: %s" % e, e is None)
+        if action == "update": OK(w + "wrong state after repeating %s" % n.ours(), n.ours() == sorted(INSTALLED + ["trace-cluster"]) and d.intact() == VER and os.path.exists(n.r + "/runs") and not os.path.exists(n.f(D.H + "/" + D.WAS)) and read(n.f(D.H + "/state/key")) == "pairing" and read(n.f(D.H + "/known-phones")) == "x\n")
         if action == "install": OK(w + "wrong state after repeating %s" % n.ours(), n.ours() == INSTALLED and d.intact() == VER and (txt != "update" or read(n.f(D.H + "/state/key")) == "pairing" and read(n.f(D.H + "/known-phones")) == "x\n"))
         e = problem(d.uninstall); OK(w + "not as before after uninstalling: %s" % e, e is None and n.ours() == [] and n.all() == n.before); shutil.rmtree(n.r); return noticed
     with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("JOBS", 8))) as ex: g = sum(ex.map(lambda a: one(*a), [(k, i) for k in ("before", "after", "half") for i in range(1, total + 1)]))
     OK("%s: %d steps x 3 ways, noticed %d times" % (txt, total, g), BAD == before and g >= 2 * total)
 def installed(n): d = inst(n); d.install(); write(n.f(D.H + "/state/key"), "pairing"); write(n.f(D.H + "/known-phones"), "x\n"); d.start(); d.enable(); d.stop()
-if not os.environ.get("QUICK"): breaks("first installation", lambda n: None, "install"); breaks("update", installed, "install"); breaks("removal", installed, "uninstall")
+def running(n): installed(n); inst(n).start()
+if not os.environ.get("QUICK"):
+    for x in (("first installation", lambda n: None, "install"), ("update", installed, "install"), ("update in one go", running, "update"), ("removal", installed, "uninstall")):
+        if os.environ.get("BREAKS", x[0]) == x[0]: breaks(*x)
 
 print("== the launcher and the commands")
 n = Fake(); inst(n).install(); write(n.f(D.H + "/wireless.sh"), 'echo "$1" >> %s/called\n' % n.r); subprocess.run([SH, n.f(D.RUN), "3600"], env=ENV if WIN else None); OK("cluster-trace.sh, run the way boot.sh does it, calls wireless.sh auto", read(n.r + "/called") == "auto\n")

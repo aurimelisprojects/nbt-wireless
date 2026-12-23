@@ -57,6 +57,7 @@ static void arm(int on) { char b[8]; int n; if (on == armed) return; n = number(
 
 /* which picture a stage of the session gets (nbt_carplay's and native_service's words, English) */
 static int stage(const char *s) {
+    if (strstr(s, "BTAS_IAP")) return -1;                                                    /* wireless.sh's message: the text page */
     if (strstr(s, "waiting for the picture")) return STOP;
     if (!strcmp(s, "ready\n") || !strcmp(s, "ready")) return READY;
     if (strstr(s, "Trust")) return TRUST;
