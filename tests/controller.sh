@@ -1143,7 +1143,7 @@ for sc in $ALL; do
       OK "without BMW's iPod program: we register the iPhone's service and connect" \
         '[ "$(L "iPhone connected$")" = 1 ] && [ "$(wc -l < $T/c/registered)" -eq 1 ] && [ "$(L "failed")" = 0 ]'
       key 0 0
-      until_ 60 '[ "$(left)" = "$NOBMW" ]'
+      until_ 60 '[ "$(left)" = "$NOBMW" ] && [ "$(L "nothing to bring back")" -ge 1 ]'   # the controller says it a moment after bmw_iap.sh ended
       OK "nothing is left, and BMW's program is not started: it did not run before" \
         '[ "$(left)" = "$NOBMW" ] && [ ! -f $T/c/bmwstarts ] && [ "$(L "nothing to bring back")" = 1 ] && [ "$(L "starting it")" = 0 ]'
       key 1 1
