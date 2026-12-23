@@ -73,7 +73,7 @@ and are not removed by `uninstall`; its comparison with the backup lists them as
 
 | | |
 |---|---|
-| Other cars | we have seen 50+ people write on social networks and other platforms that it works in theirs. The first public report: [a 2014 F30 330d ↗](https://github.com/kdrcoding/bmw-headunit-carplay/pull/29#issuecomment-7990400683) with the original NBT and the T2U Nano, installed with the NBT CarPlay app 1.1.1: wireless CarPlay works and starts by itself. The details below are from our own car |
+| Other cars | We have seen 50+ people write on social networks and other platforms that it works in theirs. The details below are from our own car |
 | Our car | An F31 with the original NBT; Wi-Fi adapter TP-Link Archer T2U Nano (AC600, chip RTL8821AU); 5 GHz, channel 36; the host program nbt-aacp 2026.12.14.48 (commit `be19f03`) |
 | This version in our car | The programs of this version are byte for byte the ones installed in that car on 2026-12-20 and used since. They are installed there under the earlier version number v2026.12.20.2: only the version file differs |
 | Wireless CarPlay | on screen about 20–27 s after it was started, with the English connecting animation |
