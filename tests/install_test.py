@@ -379,19 +379,20 @@ if os.path.exists(WINDOW):
                 d = d[0]; every = [d]
                 for x in every: every += x.winfo_children()
                 e = [x for x in every if x.winfo_class() == "TEntry"][0]; b = {x.cget("text"): x for x in every if x.winfo_class() == "TButton"}
-                asked.append(" ".join(x.cget("text") for x in every if x.winfo_class() == "TLabel")); e.insert(0, text); asked.append(b["Install"].instate(["disabled"])); b[button].invoke()
-                if button == "Install" and asked[-1]: d.destroy()
+                asked.append(" ".join(x.cget("text") for x in every if x.winfo_class() == "TLabel")); e.insert(0, text); asked.append(b["Go on"].instate(["disabled"])); b[button].invoke()
+                if button == "Go on" and asked[-1]: d.destroy()
             w.root.after(700, now)
-        typed("y", "Install"); OK("Install, y instead of yes: its button stays off, nothing written", "Not done" in press("install") and asked[-1] is True and "There is no warranty" in asked[-2] and n.ours() == [])
-        typed("yes", "Install"); OK("Install, yes typed: installed", "Installed. Next: 3 Start" in press("install") and asked[-1] is False and n.ours() == INSTALLED)
+        typed("y", "Go on"); OK("Install, y instead of yes: its button stays off, nothing written", "Not done" in press("install") and asked[-1] is True and "There is no warranty" in asked[-2] and n.ours() == [])
+        typed("yes", "Go on"); OK("Install, yes typed: installed", "Installed. Next: 3 Start" in press("install") and asked[-1] is False and n.ours() == INSTALLED)
+        typed("yes", "Go on"); OK("Update, yes typed: updated, and it runs", "Updated." in press("update") and "UPDATED to " + VER in shown() and n.ours() == INSTALLED and os.path.exists(n.r + "/runs"))
         w.yes_or_no = lambda t: asked.append(t) or True
         OK("Start, Enable, Status, Uninstall", "Without Enable" in press("start") and "Done." in press("enable") and "automatic start" in asked[-1] and "Type YES" not in asked[-1] and press("status") == "" and "Automatic start: on" in shown() and "Removed" in press("uninstall") and n.ours() == [] and n.all() == n.before)
         w.copy(); OK("Copy text: without the password and whole addresses", "All files agree" in w.root.clipboard_get() and "made up" not in w.root.clipboard_get() and not re.search(r"(?:[0-9A-Fa-f]{2}:){5}", w.root.clipboard_get()))
         if os.path.exists(FILE):
             del w.yes_or_no; window.download = lambda url: open(FILE, "rb").read(); m = fresh(); w.address.set("127.0.0.1:%d" % ssh(m)); w.password.set("made up")
             OK("Connect to an NBT without nbt-aacp: Fresh is chosen, A is next", "A Main program" in press("connect") and w.kind.get() == "fresh" and w.first.winfo_manager())
-            for text, button in (("", "Cancel"), ("yes", "Cancel"), ("y", "Install")): typed(text, button); a = press("main"); OK("A, \"%s\" typed and %s pressed: nothing written" % (text, button), "Not done" in a and "by valinet and others" in asked[-2] and not os.path.exists(m.f(D.P)))
-            typed("yes", "Install"); OK("A, yes typed and Install pressed: installed, B is next", "Next: B Restart" in press("main") and os.path.exists(m.f(D.P + "/slot-a/version")))
+            for text, button in (("", "Cancel"), ("yes", "Cancel"), ("y", "Go on")): typed(text, button); a = press("main"); OK("A, \"%s\" typed and %s pressed: nothing written" % (text, button), "Not done" in a and "by valinet and others" in asked[-2] and not os.path.exists(m.f(D.P)))
+            typed("yes", "Go on"); OK("A, yes typed and Go on pressed: installed, B is next", "Next: B Restart" in press("main") and os.path.exists(m.f(D.P + "/slot-a/version")))
             window.download = get
         OUT.append(shown()); w.close()
     shutil.rmtree(os.path.dirname(kept), ignore_errors=True)
