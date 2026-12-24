@@ -1,6 +1,10 @@
 # Changelog
 
-## Not released
+## v2026.12.24-rc2
+
+For testing: Android phones that are on the car's Bluetooth and never start wireless Android Auto, while the NBT waits for them. Three people
+reported it. In our car the phones ask by themselves, so we cannot see there whether this helps: please [tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports).
+The first change ran in our car once, with a phone that asks by itself: it connected as before. The others are not tried in a car.
 
 - **Wireless Android Auto: the Bluetooth service is registered anew while the phone does not ask: first after 6 s, then every 35 s.** For phones that are on the car's
   Bluetooth, with our Wi-Fi up, and never start (reported with two Samsung phones; the host project's own wireless found the same with other
