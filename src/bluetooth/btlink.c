@@ -7,6 +7,9 @@
  *   r: the coding BTAS_IAP is off, so Connectivity did not register the iPhone's service: we do it, exactly as it would (until the NBT restarts;
  *     exit 0 it is there, 1 the NBT refused). After aabt gave 'IAP' back this way, the iPhone's channel opened (car 2026-12-20)
  *   d: the stuck link: the whole iPhone off the car's Bluetooth, then wait until it is back by itself with its channel (car 2026-12-14)
+ *   k: an Android phone that does not ask for Android Auto: off the car's Bluetooth once, and back. When it is not back by itself in 8 s, the
+ *     NBT calls its hands-free service with the words Connectivity uses itself (seen in the car 2026-12-18), twice at most. Exit 0 it is
+ *     back, 1 it is not (or was not there), 3 no answer. Never during a call: the caller sees to that. Not tried in a car
  * Waits until carlink says "go", takes the iPhone's IAP service from the NBT's iPod helper, tells carlink the address, relays. */
 typedef unsigned size_t;
 int open(const char *, int, ...); int close(int); int read(int, void *, unsigned); int write(int, const void *, unsigned);
@@ -106,6 +109,32 @@ static int who(void)
     }
     fflush(0); return 0;
 }
+/* one CALL and the NBT's answer: 0 = no error, 1 = refused, 3 = no answer */
+static int ask(const char *m, const char *what)
+{
+    char want[24], *e; int n;
+    snprintf(want, sizeof want, "NBTWL:%d ", id); say(m);
+    do { n = read(fd, buf, sizeof buf - 1); if (n <= 0) return 3; buf[n] = 0; } while (!(strstr(buf, "RESP") && strstr(buf, want)));
+    n = !strstr(buf, "ERROR_NONE"); e = strstr(buf, " error="); out(what, n ? e ? e : buf : " done"); return n;
+}
+static int back(int seconds) { int o; while (seconds-- > 0) { delay(1000); if (near(&o) == 1) return 1; } return 0; }
+static int again_(void)
+{
+    char m[300]; int o, t, f = near(&o); unsigned t0 = ms();
+    if (f != 1) { out(f ? "Bluetooth state unknown" : "the phone is absent", ""); return f ? 3 : 1; }
+    snprintf(m, sizeof m, "CALL NBTWL:%d BSS_GAP_DeviceDisconnect address='%s';", ++id, phone);
+    if ((t = ask(m, "the phone off the car's Bluetooth:"))) return t;
+    for (t = 0; t < 10 && near(&o) == 1; ++t) delay(500);
+    if (t == 10) { out("the phone stayed connected", ""); return 0; }
+    f = back(8);
+    for (t = 0; !f && t < 2; ++t) {
+        snprintf(m, sizeof m, "CALL NBTWL:%d BSS_GAP_ServiceConnect device='PhoneCtrl' instance='Bluephone' address='%s' service='HFPGW';", ++id, phone);
+        if (ask(m, "the car calls the phone:") == 3) return 3;
+        f = back(8);
+    }
+    if (!f) { out("the phone did not come back", ""); return 1; }
+    printf("btlink: the phone is back after %u ms%s\n", ms() - t0, t ? ", called by the car" : ", by itself"); fflush(0); return 0;
+}
 static int wait_state(int want, int tenths) { while (tenths-- > 0) { if (iap_state() == want) return 0; delay(100); } return 1; }
 static void end(int x) { (void)x; if (child > 0) kill(child, 15); alarm(8); signal(14, late); if (fd >= 0 && d >= 0) call("BSS_GAP_ServiceDisconnect", "IAP1", 0); out("over", ""); exit(0); }
 int main(int argc, char **argv)
@@ -114,7 +143,7 @@ int main(int argc, char **argv)
     unsigned char b[4096]; int n, t, one = 1, test = 0, good = 0, round = 0; unsigned total = 0, began, sent;
     if (argc < 2) return 2;
     phone = argv[1];
-    if (argc > 2) test = argv[2][0] == 'c' ? -1 : argv[2][0] == 's' ? -2 : argv[2][0] == 'd' ? -3 : argv[2][0] == 'w' ? -4 : argv[2][0] == 'r' ? -5 : argv[2][0] - '0';   /* s: is the iPhone connected (exit 0) */      /* c: only connect IAP1 anew, for the NBT's own program */      /* btlink <iphone> <1..9>: only Bluetooth, iAP2 greeting that many times */
+    if (argc > 2) test = argv[2][0] == 'c' ? -1 : argv[2][0] == 's' ? -2 : argv[2][0] == 'd' ? -3 : argv[2][0] == 'w' ? -4 : argv[2][0] == 'r' ? -5 : argv[2][0] == 'k' ? -6 : argv[2][0] - '0';   /* s: is the iPhone connected (exit 0) */      /* c: only connect IAP1 anew, for the NBT's own program */      /* btlink <iphone> <1..9>: only Bluetooth, iAP2 greeting that many times */
     if (!test) {
     for (t = 0; t < 600; ++t) { s = socket(2, 1, 0); if (connect(s, to, 16) == 0) break; close(s); s = -1; delay(200); }
     if (s < 0) { out("carlink is not there", ""); return 1; }
@@ -132,6 +161,7 @@ again:
     if (test == -2) { int o, f = near(&o); printf("btlink: iPhone %s, others %d\n", f < 0 ? "unknown" : f ? "connected" : "absent", o); return f < 0 ? 3 : !f; }
     if (test == -4) return who();
     if (test == -5) return reg();
+    if (test == -6) return again_();
     if (test == -3) {
         char m[200], want[24]; int o, f = near(&o);
         if (f != 1) { out(f ? "Bluetooth state unknown" : "iPhone absent", ""); return f ? 3 : 1; }

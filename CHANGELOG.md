@@ -2,10 +2,19 @@
 
 ## Not released
 
-- **Wireless Android Auto: the Bluetooth service is registered anew every 30 s while the phone does not ask.** For phones that are on the car's
+- **Wireless Android Auto: the Bluetooth service is registered anew while the phone does not ask: first after 6 s, then every 35 s.** For phones that are on the car's
   Bluetooth, with our Wi-Fi up, and never start (reported with two Samsung phones; the host project's own wireless found the same with other
   phones and does this too). At most 20 times between two sessions, never while a phone asks or a channel is open. `AARENEW=0` in `conf` switches
   it off. Not tried in a car yet.
+
+- **An Android phone that stays silent is connected to the car's Bluetooth anew, once.** When the service was registered anew and the phone
+  has still not asked (about 30 s), the NBT disconnects it and calls it back, so that it looks at the car again. Once for a phone until the NBT
+  restarts, never during a call, never when the phone has asked. The NBT remembers what it did for each phone: a phone that started after it gets
+  it after 10 s next time, a phone it did not help twice in a row is left alone from then on. If the phone does not come back, connect it in
+  iDrive. `AANUDGE=0` in `conf` switches it off. Not tried in a car yet.
+
+- **Fixed: a Bluetooth part of Android Auto that was too slow to start could take the NBT's `IAP` later**, when the controller had given up on it
+  and an iPhone was connecting. It is stopped now. Seen in tests on a busy computer only, not in a car.
 
 ## v2026.12.24-rc1
 

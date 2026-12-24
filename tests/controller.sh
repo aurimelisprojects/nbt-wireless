@@ -15,7 +15,7 @@ CTL=${CTL:-$SRC/src/controller/wireless.sh}
 BAD=0
 
 # the names of all scenarios; those with any phone first
-ANY_T="conf_android android_only android_only_own any_iphone any_guest any_not_ready any_android any_last any_silent any_bt_silent"
+ANY_T="conf_android android_only android_only_own any_iphone any_guest any_not_ready any_android any_last any_silent any_nudge any_nudge_not any_bt_silent"
 # switching phones without giving the NBT's iPod program back in between
 SWITCH_T="switch_android switch_iphone switch_none switch_same switch_broke"
 # the iPhone's priority for CPWAIT s after its CarPlay dropped
@@ -24,7 +24,7 @@ HOLD_T="cp_hold_back cp_hold_away cp_hold_gone cp_hold_none cp_hold_short"
 FOUND_T="departures listen_lines other_device other_number bt_old bt_failed bt_gone airplane \
 key_connecting cable_connecting cp_connecting adapter_connecting stop_connecting hangs_ready \
 diagnostics stuck stuck_call stuck_no_help bt_silent stuck_returning knob_waiting $ANY_T \
-aabt_ended uncoded uncoded_android $SWITCH_T $HOLD_T"
+aabt_ended aabt_late uncoded uncoded_android $SWITCH_T $HOLD_T"
 ALL="${*:-basic known_wifi vanishes cold cold_iphone cable android leaves breaks crashes bmw \
 ignition short_ignition no_key adapter no_adapter address restart kill9 kill9_bmw bmw_recovery \
 stale_pid three_at_once second_bt guard reboots stopping $FOUND_T}"
@@ -277,6 +277,13 @@ if [ -f $T/c/connected ]; then
     echo "$1" >> $T/c/whom
   }
 fi
+[ "$2" = k ] && {
+  echo "$1" >> $T/c/nudges
+  [ -f $T/c/borrowed ] || echo "the phone connected anew without aabt" >> $T/c/errors
+  [ -f $T/c/nudge_lost ] && { rm -f $T/c/connected; echo "btlink: the phone did not come back"; exit 1; }
+  [ -f $T/c/nudge_helps ] && touch $T/c/aashow
+  exit 0
+}
 [ "$2" = s ] && [ "$1" = "$ANDR" ] && [ ! -f $T/c/connected ] &&
   { [ -f $T/c/android_on ]; exit $?; }
 [ "$2" = s ] && [ -f $T/c/bt_mute ] &&
@@ -340,8 +347,20 @@ Y
 [ -n "$($T/bin/pidin ar | grep 'dev=/dev/IAP1' | grep -v bmw_iap)" ] &&
   echo "aabt while the NBT's iPod program runs" >> $T/c/errors
 echo "$2" >> $T/c/aawhom
+# too slow to start, once: 1 before it touches BMW's IAP, 2 after it has taken BMW's away
+if [ -f $T/c/aabt_slow ]; then
+  m=$(cat $T/c/aabt_slow)
+  rm -f $T/c/aabt_slow
+  [ "$m" = 2 ] && {
+    echo "2 aabt: SppUuidDeregister BMW IAP: error=BSS_GAP_ERROR_NONE"
+    touch $T/c/borrowed
+    trap 'rm -f $T/c/borrowed; echo "9 aabt: BMW'"'"'s IAP back"; echo "9 aabt: over"; exit 0' 15
+  }
+  for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60; do /bin/sleep .1; done
+fi
 touch $T/c/borrowed
 echo "4 aabt: IAP borrowed, waiting for the phone"
+[ -f $T/c/aaasks ] && echo "5 aabt: the phone asks: accepting"
 trap 'rm -f $T/c/borrowed; echo "9 aabt: BMW'"'"'s IAP back"; echo "9 aabt: over"; exit 0' 15
 while :; do /bin/sleep .1; done
 Y
@@ -1687,6 +1706,112 @@ for sc in $ALL; do
       connected 1
       OK "no last one: a known iPhone before a new one" '[ "$(whom whom)" = $M1 ]'
       finish
+      ;;
+    any_nudge)
+      AAW=180   # as in the car: longer than the 30 s after which the phone is connected anew
+      vs android=$A2
+      touch $T/c/nudge_helps
+      ns
+      ctl
+      until_ 60 '[ -f $T/c/aawhom ]'
+      sleep 12
+      OK "a silent Android phone gets its time first" '[ ! -f $T/c/nudges ]'
+      aashow 1 200
+      OK "a silent Android phone: its Bluetooth connected anew once, then it is shown" \
+        '[ "$(cat $T/c/nudges)" = $A2 ] && [ "$(wc -l < $T/c/aawhom)" -eq 1 ] && [ ! -s $T/c/errors ]'
+      OK "that it helped is remembered beside the controller" 'grep -q "^$A2 1 0$" $T/h/aa-nudge && [ "$(L "remembered, next time after 10 s")" = 1 ]'
+      rm -f $T/c/aashow
+      phones
+      until_ 90 '[ "$(L "the Android phone left the car")" = 1 ]'
+      phones android=$A2
+      aashow 2 200
+      OK "the same phone again, silent again: this time early, in the same run of the NBT too" \
+        '[ "$(wc -l < $T/c/nudges)" -eq 2 ] && [ "$(L "it helped this phone before")" = 1 ] && [ "$(L "does not ask, connecting")" = 1 ] && grep -q "^$A2 1 0$" $T/h/aa-nudge && [ ! -s $T/c/errors ]'
+      finish
+      AAW=80
+      vs android=$A2
+      ns
+      ctl
+      until_ 300 '[ "$(L "did not answer within")" -ge 1 ]'
+      OK "it does not help: once in the whole try" '[ "$(cat $T/c/nudges)" = $A2 ] && [ "$(wc -l < $T/c/aawhom)" -eq 1 ]'
+      phones
+      sleep 20
+      phones android=$A2
+      until_ 400 '[ "$(L "did not answer within")" -ge 2 ]'
+      OK "the phone left and came back: a new try, its Bluetooth not connected anew a second time" \
+        '[ "$(L "did not answer within")" -ge 2 ] && [ "$(cat $T/c/nudges)" = $A2 ] && [ "$(wc -l < $T/c/aawhom)" -eq 2 ]'
+      $SH $T/h/wireless.sh stop >/dev/null
+      rm -f $T/ram/nbt-wl/nudged   # the NBT restarted
+      ctl
+      until_ 300 '[ "$(wc -l < $T/c/nudges)" -ge 2 ]'
+      OK "after the NBT restarted: a second time, and that it did not help twice is written down" \
+        '[ "$(wc -l < $T/c/nudges)" -eq 2 ] && grep -q "^$A2 0 2$" $T/h/aa-nudge'
+      $SH $T/h/wireless.sh stop >/dev/null
+      rm -f $T/ram/nbt-wl/nudged
+      n=$(($(wc -l < $T/c/aawhom)))
+      ctl
+      until_ 120 '[ "$(wc -l < $T/c/aawhom)" -gt '$n' ]'
+      sleep 45
+      OK "it did not help twice: this phone is left alone from then on" \
+        '[ "$(wc -l < $T/c/aawhom)" -gt '$n' ] && [ "$(wc -l < $T/c/nudges)" -eq 2 ]'
+      finish
+      vs android=$A2
+      touch $T/c/nudge_lost
+      ns
+      ctl
+      until_ 200 '[ "$(L "the phone is not back")" = 1 ]'
+      CLEAN "the phone did not come back: the NBT's IAP and iPod program are back" 90
+      finish
+      AAW=
+      ;;
+    aabt_late)
+      for am in 1 2; do
+        vs android=$A2
+        echo $am > $T/c/aabt_slow
+        ns
+        ctl
+        until_ 60 '[ -f $T/c/aawhom ]'
+        phones android=$A2 iphone=$M1
+        connected 1
+        sleep 40   # longer than the slow one would have needed to get going
+        w="before it touched BMW's IAP"
+        [ $am = 2 ] && w="after it took BMW's IAP away"
+        OK "aabt too slow to start, $w: stopped, it does not take the IAP from the iPhone that came" \
+          '[ "$(L "aabt did not get ready")" = 1 ] && [ "$(whom whom)" = $M1 ] && [ ! -f $T/c/borrowed ] && [ -z "$(P h/aabt)" ] && [ ! -s $T/c/errors ]'
+        [ $am = 2 ] && OK "   and BMW's IAP was given back before CarPlay" '[ "$(L "BMW.s IAP is back")" = 1 ]'
+        finish
+      done
+      ;;
+    any_nudge_not)
+      AAW=180
+      vs android=$A2
+      echo '{"number":"123"}' > $T/ram/nbt-aa-callinfo
+      ns
+      ctl
+      until_ 60 '[ -f $T/c/aawhom ]'
+      sleep 75
+      OK "during a call: not touched" '[ ! -f $T/c/nudges ] && [ "$(L "failed")" = 0 ]'
+      rm -f $T/ram/nbt-aa-callinfo
+      until_ 60 '[ -f $T/c/nudges ]'
+      OK "after the call: connected anew" '[ "$(cat $T/c/nudges)" = $A2 ]'
+      finish
+      vs android=$A2
+      touch $T/c/aaasks
+      ns
+      ctl
+      until_ 60 '[ -f $T/c/aawhom ]'
+      sleep 75
+      OK "a phone that has asked is not touched" '[ ! -f $T/c/nudges ] && [ "$(L "failed")" = 0 ]'
+      finish
+      vs android=$A2
+      echo AANUDGE=0 >> $T/h/conf
+      ns
+      ctl
+      until_ 60 '[ -f $T/c/aawhom ]'
+      sleep 75
+      OK "AANUDGE=0: never" '[ ! -f $T/c/nudges ] && [ "$(L "Android Auto ended")$(L "failed")" = 00 ]'
+      finish
+      AAW=
       ;;
     any_silent)
       vs android=$A1 iphone=$M1

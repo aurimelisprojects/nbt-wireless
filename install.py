@@ -324,7 +324,7 @@ class Installer:
         # the iPhone's pairing and the logs of our earlier version stay
         self.sh("if [ -d %s/state ]; then cp -Rp %s/state %s/; else mkdir %s/state; fi; chmod 700 %s/state" % (H, H, NEW, NEW, NEW))
         self.sh("if [ -d %s/logs ]; then cp -Rp %s/logs %s/; fi" % (H, H, NEW))
-        for x in ("last-phone", "known-phones"): self.sh("if [ -f %s/%s ]; then cp -p %s/%s %s/; fi" % (H, x, H, x, NEW))   # phones that already worked here
+        for x in ("last-phone", "known-phones", "aa-nudge"): self.sh("if [ -f %s/%s ]; then cp -p %s/%s %s/; fi" % (H, x, H, x, NEW))   # phones that already worked here
         if was: self.sh(": > %s/%s" % (NEW, WAS))
         # the touch pad program only on request: it was tried in one car, with a touch controller. An update keeps the choice
         if self.touch or (self.touch is None and self.there(H + "/touchpad/on")): self.sh(": > %s/touchpad/on" % NEW)

@@ -37,6 +37,8 @@ $CC -w -c bluetooth/sim_reg.c -o $T/sim_reg.o && $CC $T/btlink.o $T/sim_reg.o -o
 R() { local w=$1 t=$2; shift 2; o=$($T/sim_reg "$@" 2>&1); [ $? = $w ]; OK $? "$t"; }
 R 0 "coding off: the iPhone's service is registered as the car does it" NONE; R 0 "it was registered already" DEFAULT; R 1 "the NBT refuses it" INVALID_PARAM; R 3 "no answer to the registration" silent
 R 0 "the channel opens: the service listed by name" name c; R 0 "listed by its number" number c; R 0 "by its number in capitals" NUMBER c; R 1 "not listed: not connected" absent c
+$CC -w -fno-builtin $D -Dclock_gettime=s_clock -c ../src/bluetooth/btlink.c -o $T/btlink_k.o && $CC -w -c bluetooth/sim_again.c -o $T/sim_again.o && $CC $T/btlink_k.o $T/sim_again.o -o $T/sim_again || { echo "BAD    btlink does not compile"; exit 2; }
+for x in self called never refused absent silent; do o=$($T/sim_again $x); OK $? "a silent phone connected anew, $(echo "$o" | grep -E '^(  ok|BAD)' | sed -E 's/^ *(ok|BAD) +//')"; done
 $T/sim_who i | grep -qx 'iphone=00:AB:22:33:44:55'; OK $? "the address in capitals"
 
 for x in ap link usb; do v=p_$x; wait ${!v}; r=$?; echo "== wifi: $x"; cat $T/$x.txt; OK $r "$x"; done

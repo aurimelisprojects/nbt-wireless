@@ -50,10 +50,14 @@ is not rejected. The phone asks every 5.1–5.3 s, so from 5.04 s after its last
 with rejections of nobody (address 0) until our answer to the phone is through. In the car the phone was then accepted at its first request.
 
 Some phones that are on the car's Bluetooth already never ask for the service once it is registered. So while no phone asks and no channel is
-open, `aabt` takes the registration out and makes it again every 30 s, 20 times at most between two sessions (`AARENEW` in `conf`: the seconds,
-`0` switches it off). It does not do that before the NBT has reported the last channel closed, and when the NBT refuses to take the registration
+open, `aabt` takes the registration out and makes it again: first after 6 s, then every 35 s, 20 times at most between two sessions (`AARENEW` in
+`conf`: the seconds between them, `0` switches it off). The early one is only for a phone that has not asked at all since the start. It does not do that before the NBT has reported the last channel closed, and when the NBT refuses to take the registration
 out, it is left as it is. Once a phone has said on its channel that it joined our Wi-Fi, nothing is renewed until that phone asks again or `aabt`
 is started anew (the controller does that when the phone leaves the car's Bluetooth). Not tried in a car yet.
+
+The car cannot ask for Android Auto, only the phone can. When it is silent for about 30 s all the same, the controller takes it off the car's
+Bluetooth once and brings it back (`btlink <phone> k`): it waits 8 s for the phone to come by itself, then the NBT calls the phone's hands-free
+service, as it does after a start. Once for a phone until the NBT restarts, never during a call (`AANUDGE=0` in `conf`: never). What it did is kept per phone in `aa-nudge` beside the controller: a phone that started Android Auto after it gets it after 10 s from then on, in every try; a phone it did not help twice in a row is left alone (take its line out of the file to begin again). Not tried in a car yet.
 
 When `aabt` gives `IAP` back, it first waits until the NBT reports the phone's channel closed: deregistering earlier was accepted, but afterwards the service
 could not be registered again until the head unit restarted. That is not the whole story yet: stopping `aabt` in the middle of a session can still

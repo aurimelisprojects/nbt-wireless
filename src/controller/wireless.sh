@@ -29,7 +29,7 @@
 # phone that never worked here gets two tries and is then left alone until it leaves ("skip").
 #
 # Writes to /fs/ram3. Beside itself only: the start counter, "last-phone" (the phone used last),
-# "known-phones" (those that worked), logs ("logs", at most ~10 MB) and the CarPlay identity
+# "known-phones" (those that worked), "aa-nudge" (what connecting an Android phone's Bluetooth anew did), logs ("logs", at most ~10 MB) and the CarPlay identity
 # (STATE). Shell builtins where possible: the NBT is busy.
 case $0 in /*) H=${0%/*} ;; */*) H=$(cd ${0%/*}; pwd) ;; *) H=$(pwd) ;; esac
 R=/fs/ram3
@@ -763,7 +763,7 @@ aa_bt() {
   (
     cd $W
     # the guard keeps BMW's single "turn down" place busy when the phone asks (aabt.c)
-    export LD_LIBRARY_PATH=$LIBS NBTWIFI_PASS="$PASS" NBTAA_GUARD="${AAGUARD:-1}" NBTAA_RENEW="${AARENEW:-30}"
+    export LD_LIBRARY_PATH=$LIBS NBTWIFI_PASS="$PASS" NBTAA_GUARD="${AAGUARD:-1}" NBTAA_RENEW="${AARENEW:-35}"
     exec /bin/on -p 30 $H/aabt 86400 $ANDROID "$SSID" $bs
   ) </dev/null > $W/aabt.log 2>&1 &
   # $R/nbt-bt-iap only once aabt has touched BMW's IAP: before that (bad arguments, no Bluetooth
@@ -773,7 +773,16 @@ aa_bt() {
     t=$((t+1))
     has $W/aabt.log "IAP not borrowed" && touch $R/nbt-bt-iap
     if [ $t -gt 10 ] || has $W/aabt.log "aabt: over" || has $W/aabt.log "bad arguments"; then
-      no "aabt did not get ready: $(tail -1 $W/aabt.log 2>/dev/null)"
+      l=$(tail -1 $W/aabt.log 2>/dev/null)
+      # still starting (a busy NBT): it must not take BMW's IAP after we have given up
+      for p in $(procs "$H/aabt"); do kill $p 2>/dev/null; done
+      t=0
+      while [ -n "$(procs "$H/aabt")" ] && [ $t -lt 25 ]; do
+        sleep 1
+        t=$((t+1))
+      done
+      has $W/aabt.log "SppUuidDeregister" || [ -n "$(procs "$H/aabt")" ] && touch $R/nbt-bt-iap
+      no "aabt did not get ready: $l"
       return 1
     fi
     sleep 1
@@ -803,6 +812,67 @@ aabt_end() {
   rm -f $R/nbt-bt-iap
 }
 
+# an Android phone that is connected and silent, for 30 s, although its service was registered anew
+# after 6 s (aabt.c): its Bluetooth is connected anew, so that it looks at the car again. Once in a try
+# and once for a phone until the NBT restarts, never during a call, never once it has asked. AANUDGE=0
+# in conf: never. What it did for the phone is kept in "aa-nudge" (<phone> <helped 0|1> <times in a row
+# without Android Auto after it>): a phone it helped gets it after 10 s, in every try; a phone it did
+# not help twice in a row is left alone from then on (take its line out to begin again)
+nudged() {
+  while read l; do
+    [ "$l" = "$ANDROID" ] && return 0
+  done < $W/nudged
+  return 1
+} 2>/dev/null
+
+nudge_was() {
+  NH=0
+  NF=0
+  while read na nh nf; do
+    [ "$na" = "$ANDROID" ] && { NH=$nh; NF=$nf; }
+  done < $H/aa-nudge
+  case "$NH" in 0|1) ;; *) NH=0 ;; esac
+  case "$NF" in ""|*[!0-9]*) NF=0 ;; esac
+} 2>/dev/null
+
+nudge_is() {
+  {
+    while read na nh nf; do
+      [ "$na" = "$ANDROID" ] || echo "$na $nh $nf"
+    done < $H/aa-nudge
+    echo "$ANDROID $1 $2"
+  } > $H/aa-nudge.n && mv -f $H/aa-nudge.n $H/aa-nudge
+} 2>/dev/null
+
+# $1: seconds the phone has been silent in this try
+nudge() {
+  [ -n "$BTAA" ] && [ "$AANUDGE" != 0 ] && [ -z "$AAOK" ] && [ -z "$ND" ] || return
+  nudge_was
+  [ $NF -ge 2 ] && return
+  if [ $NH = 1 ]; then
+    [ $1 -ge 10 ] || return
+  else
+    [ $1 -ge 30 ] || return
+    nudged && return
+  fi
+  has $W/aabt.log "the phone asks" && return
+  nocall && android_near || return
+  ND=1
+  echo $ANDROID >> $W/nudged
+  nudge_is $NH $((NF+1))
+  if [ $NH = 1 ]; then
+    say "Android Auto: connecting the phone's Bluetooth anew (it helped this phone before)"
+  else
+    say "Android Auto: the phone does not ask, connecting its Bluetooth anew (once)"
+  fi
+  if LD_LIBRARY_PATH=$LIBS $H/btlink $ANDROID k >> $W/bt.log 2>&1; then
+    say "the phone is back on the car's Bluetooth"
+  else
+    say "the phone is not back: $(tail -1 $W/bt.log 2>/dev/null)"
+  fi
+  away=0
+}
+
 # the Android session: as long as the phone is connected to the car; Android Auto itself may come
 # and go meanwhile
 watch_aa() {
@@ -811,6 +881,7 @@ watch_aa() {
   q=0
   away=0
   mute=0
+  ND=
   while :; do
     sleep $TICK
     older $TICK
@@ -824,6 +895,10 @@ watch_aa() {
           shown=1
           AAOK=1
           say "Android Auto: the phone answered, showing it on the screen"
+          [ -n "$ND" ] && {
+            [ $NH = 1 ] || say "it came after its Bluetooth was connected anew: remembered, next time after 10 s"
+            nudge_is 1 0
+          }
           used $ANDROID
         }
         ;;
@@ -862,6 +937,7 @@ watch_aa() {
     }
     mute=$((mute+10))
     iphone_waits $mute && { WHY="an iPhone came: CarPlay for it"; END=1; return 1; }
+    nudge $mute
     [ -n "$ANYPHONE" ] && [ $mute -ge $AAWAIT ] && ! known $ANDROID && {
       WHY="Android Auto did not answer within $mute s"
       SKIP="$SKIP $ANDROID"

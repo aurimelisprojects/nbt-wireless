@@ -124,7 +124,7 @@ def problem(f):
 print("== the whole way (%s)" % os.path.basename(SH)); n = Fake(); d = inst(n)
 OK("check: can be installed, writes nothing", d.check() is True and n.ours() == [] and n.all() == n.before)
 d.install(); OK("installed, automatic start off", n.ours() == INSTALLED and d.intact() == VER)
-H = n.f(D.H); m = lambda p: stat.S_IMODE(os.stat(p).st_mode); OLDFILES = ("last-phone", "known-phones")
+H = n.f(D.H); m = lambda p: stat.S_IMODE(os.stat(p).st_mode); OLDFILES = ("last-phone", "known-phones", "aa-nudge")
 if not WIN: OK("modes: conf 600, folder and state 700, programs 700", [m(H + x) for x in ("/conf", "", "/state", "/nbtwifi", "/wireless.sh", "/shim/libusbdi.so.2")] == [0o600, 0o700, 0o700, 0o700, 0o700, 0o755] and m(n.f(D.RUN)) == 0o700)
 LA = n.f(D.LA); OK("the animation: langas/ with its program, both pictures and the version, nothing else", sorted(os.listdir(LA)) == ["langas", "langas-en.bin", "langas-lt.bin", "sha256", "version"] and read(LA + "/version").strip() == VER and (WIN or [m(LA), m(LA + "/langas"), m(LA + "/langas-lt.bin")] == [0o755, 0o700, 0o644]))
 conf = lambda: dict(l.split("=", 1) for l in read(H + "/conf").splitlines()); PW = conf()["PASS"].strip("'"); NAME = conf()["SSID"].strip("'")

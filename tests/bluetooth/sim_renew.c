@@ -6,18 +6,18 @@
  *   off         NBTAA_RENEW=0: nothing is ever renewed
  *   busy        the NBT refuses the first deregistration (a request is there): the service is left as it is, no registration is sent
  *   fails       after the deregistration the NBT refuses Android Auto's registration for good: aabt ends by itself, the NBT's IAP is back
- *   asking      the phone asks every 5 s and the NBT rejects it first: nothing is renewed until 30 s after its last question
- *   limit       the phone never asks: 20 renewals, 30 s apart, no more
- *   end         the program's time limit (45 s) comes between two renewals: one renewal, then the end at that time
+ *   asking      the phone asks every 5 s and the NBT rejects it first: nothing is renewed until 35 s after its last question
+ *   limit       the phone never asks: 20 renewals, the first after 6 s, then 35 s apart, no more
+ *   end         the program's time limit (30 s) comes between two renewals: one renewal, then the end at that time
  *   open        the phone was accepted and left, the NBT never reports the channel closed: nothing is renewed (it would get stuck, car 2026-12-20)
- *   after       the phone was accepted and left, the NBT reports the channel closed: renewed 30 s later, the phone asks and is accepted again
+ *   after       the phone was accepted and left, the NBT reports the channel closed: renewed 35 s later (not 6), the phone asks and is accepted again
  *   gone        the car's Bluetooth forgot the registration: the deregistration finds nothing, the service is registered again
  *   meanwhile   the phone asks while the renewal waits for its answer: said in the log, and its next question is accepted
- *   other       another phone asks every 5 s (nobody answers it): nothing is renewed until 30 s after its last question
+ *   other       another phone asks every 5 s (nobody answers it): nothing is renewed until 35 s after its last question
  *   again       the phone asks only after the 20th renewal, is accepted and leaves: the count starts anew, renewed and accepted again
  *   session     the phone is accepted, says on its channel that it joined the Wi-Fi and closes it: its session runs, nothing is renewed
- *   nowifi      the phone is accepted, but says it did not get on the Wi-Fi: renewed again 30 s later, it asks and is accepted again
- *   resumes     as session, 40 s later the phone asks again and the NBT rejects it first: renewed again from 30 s after that question
+ *   nowifi      the phone is accepted, but says it did not get on the Wi-Fi: renewed again 35 s later, it asks and is accepted again
+ *   resumes     as session, 40 s later the phone asks again and the NBT rejects it first: renewed again from 35 s after that question
  * In the last three the channel's process of aabt really runs (a fork) and talks to a make-believe /dev/IAP1.
  * sim_renew <scenario> */
 #include <stdio.h>
@@ -33,7 +33,7 @@
     "address_list={ \\'00:99:22:33:44:55\\', \\'00:11:22:33:44:55\\' } connection_list={ BSS_GAP_CONNECTION_SERVICE_CONNECTED, BSS_GAP_CONNECTION_NOT_IN_RANGE };';"
 
 /* the scenario */
-static int accept_ = 1, eintr, refuse_dereg, refuse_reg, forget, no_report, leaves, meanwhile, other, kid_mode, reask, accept_max = 99, ask_at[2] = { -1, -1 }, asks_left; static const char *env = "30", *secs = "86400";
+static int accept_ = 1, eintr, refuse_dereg, refuse_reg, forget, no_report, leaves, meanwhile, other, kid_mode, reask, accept_max = 99, ask_at[2] = { -1, -1 }, asks_left; static const char *env = "35", *secs = "86400";
 /* the NBT: its service entry, the phone's channel, what waits to be read */
 static int have, conn, closed_due, inject; static char type[8], reg[64], con[64], ans[900];
 /* the clock, the alarm, the phone's next steps (0 = none) */
@@ -118,7 +118,7 @@ int main(int c, char **a)
     else if (!strcmp(s, "fails")) refuse_reg = 1;
     else if (!strcmp(s, "asking")) { accept_ = 0; req_at = 6000; asks_left = 6; }
     else if (!strcmp(s, "limit")) ;
-    else if (!strcmp(s, "end")) secs = "45";
+    else if (!strcmp(s, "end")) secs = "30";
     else if (!strcmp(s, "open")) { ask_at[0] = 1; leaves = 1; no_report = 1; }
     else if (!strcmp(s, "after")) { ask_at[0] = 1; ask_at[1] = 2; leaves = 1; }
     else if (!strcmp(s, "gone")) { forget = 1; ask_at[0] = 1; }
@@ -132,23 +132,24 @@ int main(int c, char **a)
     v[1] = (char *)secs;
     if (!(r = setjmp(out_))) b_main(5, v);
     back = have && !strcmp(type, "DevA") && !*reg && !strcmp(con, NBT_IAP); self = !ended;   /* self: aabt ended without being stopped */
-#define ONCE (renew_n == 2 && rereg_n == 2 && accepts == 1 && connects == 1 && !self && first_renew >= 30000 && first_renew < 33000)
+#define ONCE (renew_n == 2 && rereg_n == 2 && accepts == 1 && connects == 1 && !self && EARLY)
+#define EARLY (first_renew >= 7000 && first_renew < 9000)   /* 6 s after the start at 1000 */
     ok = back && r == 1 && !renew_open && (
-        !strcmp(s, "renew") || !strcmp(s, "eintr") ? ONCE && gap_min >= 30000 && gap_max < 32000 :
+        !strcmp(s, "renew") || !strcmp(s, "eintr") ? ONCE && gap_min >= 35000 && gap_max < 37000 :
         !strcmp(s, "off") ? !renew_n && reg_aa == 1 && !self :
-        !strcmp(s, "busy") ? renew_n == 2 && rereg_n == 1 && reg_aa == 2 && !stray && accepts == 1 && !self :
+        !strcmp(s, "busy") ? renew_n == 2 && EARLY && gap_min >= 35000 && rereg_n == 1 && reg_aa == 2 && !stray && accepts == 1 && !self :
         !strcmp(s, "fails") ? renew_n == 1 && !rereg_n && self :
-        !strcmp(s, "asking") ? reqs == 6 && connects == 6 && !accepts && renew_n == 20 && first_renew >= last_req + 30000 && first_renew < last_req + 32000 && !self :
-        !strcmp(s, "limit") ? renew_n == 20 && rereg_n == 20 && gap_min >= 30000 && gap_max < 32000 && !self :
-        !strcmp(s, "end") ? renew_n == 1 && self && end_at >= 45000 && end_at < 48000 :
+        !strcmp(s, "asking") ? reqs == 6 && connects == 6 && !accepts && renew_n == 20 && first_renew >= last_req + 35000 && first_renew < last_req + 37000 && !self :
+        !strcmp(s, "limit") ? renew_n == 20 && rereg_n == 20 && EARLY && gap_min >= 35000 && gap_max < 37000 && !self :
+        !strcmp(s, "end") ? renew_n == 1 && EARLY && self && end_at >= 30000 && end_at < 33000 :
         !strcmp(s, "open") ? renew_n == 1 && accepts == 1 && !self :
-        !strcmp(s, "after") ? renew_n == 2 && rereg_n == 2 && accepts == 2 && !self :
+        !strcmp(s, "after") ? renew_n == 2 && gap_min >= 35000 && rereg_n == 2 && accepts == 2 && !self :
         !strcmp(s, "gone") ? !renew_n && rereg_n == 1 && reg_aa == 2 && accepts == 1 && !self :
-        !strcmp(s, "other") ? reqs == 6 && !connects && renew_n == 20 && first_renew >= last_req + 30000 && first_renew < last_req + 32000 && !self :
+        !strcmp(s, "other") ? reqs == 6 && !connects && renew_n == 20 && first_renew >= last_req + 35000 && first_renew < last_req + 37000 && !self :
         !strcmp(s, "again") ? renew_n == 21 && rereg_n == 21 && accepts == 2 && !self :
         !strcmp(s, "session") ? renew_n == 1 && accepts == 1 && !self :
-        !strcmp(s, "nowifi") ? renew_n == 22 && accepts == 2 && !self :
-        !strcmp(s, "resumes") ? mark_n == 1 && renew_n == 21 && accepts == 1 && connects == 2 && mark_next >= mark_t + 30000 && mark_next < mark_t + 32000 && !self :
+        !strcmp(s, "nowifi") ? renew_n == 22 && gap_min >= 35000 && accepts == 2 && !self :
+        !strcmp(s, "resumes") ? mark_n == 1 && renew_n == 21 && accepts == 1 && connects == 2 && mark_next >= mark_t + 35000 && mark_next < mark_t + 37000 && !self :
         /* meanwhile */ renew_n == 1 && reqs == 2 && accepts == 1 && connects == 1 && !self);
     printf("%s %s: %d renewals (%d registered anew), first after %u s, %u-%u s apart, %d of %d questions accepted, IAP %s uuidCon='%s', %s at %u s\n",
         ok ? "  ok " : "BAD ", s, renew_n, rereg_n, first_renew / 1000, renew_n > 1 ? gap_min / 1000 : 0, gap_max / 1000, accepts, reqs, have ? type : "none", con,
