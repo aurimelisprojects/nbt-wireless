@@ -38,12 +38,14 @@ python3 install.py check       # "good" = as it should be, "note" = not so, "BAD
 |---|---|
 | **It worked, and after a restart of the car nothing comes**; `status`: "not running", "Automatic start: off" | The automatic start is off after every `install`. `start` starts it now, `enable` lets it start by itself from now on |
 | `status`: "no more automatic starts" | The NBT restarted twice within 3 minutes of a start or a session. `enable` switches it on again; then wait at least 3 minutes between restarts |
-| `status`: "waiting: no Wi-Fi adapter" | Pull the adapter out and plug it in again. Only the TP-Link Archer T2U Nano with the USB ID `2357:011e` is supported (this test version also takes the T2U V3, `2357:011f`) |
+| `status`: "waiting: no Wi-Fi adapter" | Pull the adapter out and plug it in again. Only the TP-Link Archer T2U Nano (USB ID `2357:011e`) and the T2U V3 (`2357:011f`) are taken. The T2U V3 is not tried in our car |
 | `status`: "waiting: an iPhone is on the cable" | Unplug the phone's cable |
 | `status`: "waiting: no phone with CarPlay or Android Auto on Bluetooth" | Connect the phone to the car in iDrive's Bluetooth menu. If it is connected and this stays, see the next line |
 | **iDrive shows "Wireless needs coding: set BTAS_IAP = aktiv in HU_NBT"** | The NBT's iPod program does not run, and the NBT did not let us open the iPhone's channel. It needs [the coding BTAS_IAP](DETAILS.md#the-coding-btas_iap) |
 | **The update said "NOT FINISHED"** | Do the update once more: it goes on from where it stopped |
 | **The phone is on the car's Bluetooth, but CarPlay or Android Auto never starts** | The coding `BTAS_IAP` may be off, and opening the channel without it did not work. A sign of it: no cover art in iDrive when music plays from an iPhone over Bluetooth. How to see it and set it: [The coding BTAS_IAP](DETAILS.md#the-coding-btas_iap) |
+| **CarPlay works without the cable, Android Auto works over the cable, but wireless Android Auto never starts**; `status` or the log: "Android Auto did not answer within 180 s" | A known problem: [some Android phones never ask](#known-problems). The NBT now tries to wake such a phone by itself: keep the phone unlocked and wait 3 minutes, without pairing it again meanwhile. On the phone: in the Android Auto settings tap "Version" until developer mode is on, then ⋮ → Developer settings, and see that "Wireless Android Auto" is ticked. Still nothing? Please [tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports), with the phone's model |
+| **The phone asks for a Wi-Fi password**, or you look for the car's Wi-Fi in the phone's settings | Nothing has to be chosen or typed on the phone: it gets the Wi-Fi's name and password from the car over Bluetooth and joins by itself. Only the Bluetooth pairing in iDrive is needed. If it does not connect by itself, see the other lines of this table |
 | `status`: "this phone is not ready (connect it with the cable once)" | Plug the phone's cable in in place of the adapter, wait until CarPlay or Android Auto shows, then put the adapter back |
 | `status`: "5 failures in a row" | Pull the adapter out and plug it in again, or switch the ignition off and on: then it tries again |
 | `status`: "waiting: Bluetooth does not answer", or **Android Auto does not come back** after `stop`, `install`, `uninstall` or `disable` | Restart the NBT |
@@ -82,6 +84,9 @@ installed, or better try without it first.
 
 These are not faults: it works this way on purpose, or the car does.
 
+- The phone joins the car's Wi-Fi by itself. You never choose that network or type its password on the phone.
+- During CarPlay the iPhone is not on the car's Bluetooth, so Bluetooth music from it is not there: the sound comes through CarPlay. The host program takes the iPhone off for that time.
+- The connecting animation ends when CarPlay's first picture comes, so it may stop in the middle.
 - The NBT's Bluetooth may turn the Android phone down a few times before it accepts it; then Android Auto takes longer to come.
 - From switching the head unit on to CarPlay takes longer than the [20–27 s](DETAILS.md#what-is-proven) from the start of our program: first the iPhone has to connect to the car's Bluetooth.
 - If the Android phone vanishes suddenly (out of range, switched off), the old picture may stay for up to 20 s.
@@ -94,6 +99,12 @@ More in [Limits of the design](HOW-IT-WORKS.md#limits-of-the-design).
 
 Seen, and not solved.
 
+- **Some Android phones never start wireless Android Auto**, although CarPlay works without the cable and Android Auto works over the cable.
+  The NBT is ready and waits; the phone never asks for the connection over Bluetooth. Five people reported it, with Samsung and Xiaomi phones.
+  In our car the phones ask by themselves, so we cannot see it there. Since `v2026.12.25` the NBT registers the Bluetooth service anew while
+  the phone is silent, and connects the phone's Bluetooth anew once. One [report](https://github.com/aurimelisprojects/nbt-wireless/discussions/8)
+  so far: two phones that never started connect with it. Which of the two steps helps is not known yet: whether it works for you or not,
+  please [tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports).
 - **Stopping our program while Android Auto runs** (`stop`, `uninstall`, `disable`; `update` refuses) can leave the car's Bluetooth unable to take
   Android Auto again until the head unit restarts (seen 3 times in 5). Do it while CarPlay runs or no phone is connected.
 - **Once the head unit restarted by itself during wireless Android Auto** (with an earlier version): the NBT's own video decoder crashed
