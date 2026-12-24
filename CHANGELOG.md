@@ -1,5 +1,13 @@
 # Changelog
 
+## v2026.12.24-rc3
+
+For testing, the same as `v2026.12.24-rc2` and one more adapter. Nothing else is changed.
+
+- **The TP-Link Archer T2U V3 (`2357:011f`) is taken as the Wi-Fi adapter too.** It has the same chip as the T2U Nano, and the driver knew it already;
+  now the controller, the installer's check and `nbtwifi` look for it as well. Not tried in our car. One report that its Wi-Fi comes up; no report yet
+  of a phone connected through it. The T2U Nano (`2357:011e`) is looked for exactly as before.
+
 ## v2026.12.24-rc2
 
 For testing: Android phones that are on the car's Bluetooth and never start wireless Android Auto, while the NBT waits for them. Three people

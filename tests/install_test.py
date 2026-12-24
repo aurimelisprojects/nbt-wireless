@@ -236,7 +236,11 @@ def user(*a, password="made up", answer=""):
     OUT.append((r.stdout + r.stderr).decode("utf-8", "replace").replace("\r\n", "\n")); return r.returncode, OUT[-1]      # Windows: \r\n
 n = Fake(); port = ssh(n)
 k, t = user("check", password="wrong"); OK("a wrong password: says so, writes nothing", k == 1 and "refused the password" in t and n.all() == n.before)
-k, t = user("check"); OK("check", k == 0 and "IT CAN BE INSTALLED" in t and n.ours() == [])
+k, t = user("check"); OK("check", k == 0 and "IT CAN BE INSTALLED" in t and n.ours() == [] and "good    Wi-Fi adapter" in t)
+for ident, word in (("0x2357", "0x011f"), ("0x0bda", "0x011f"), ("0x2357", "0x0120")):
+    write(n.f("/usr/sbin/usb"), "#!/bin/sh\necho 'Vendor : %s'; echo 'Product : %s'\n" % (ident, word), 0o755); k, t = user("check")
+    OK("check with %s:%s plugged in: %s" % (ident[2:], word[2:], "the T2U V3 is an adapter of ours" if (ident, word) == ("0x2357", "0x011f") else "not an adapter of ours"), k == 0 and ("good    Wi-Fi adapter" in t) == ((ident, word) == ("0x2357", "0x011f")) and ("note    Wi-Fi adapter" in t) != ((ident, word) == ("0x2357", "0x011f")))
+write(n.f("/usr/sbin/usb"), "#!/bin/sh\necho 'Vendor : 0x2357'; echo 'Product : 0x011e'\n", 0o755)
 k, t = user("install", answer="yes\n"); OK("install without --yes, its input not a terminal: shows the risks, refuses, writes nothing", k == 1 and D.RISK in t and "in a terminal, or add --yes" in t and "Type yes" not in t and n.ours() == [] and n.all() == n.before)
 k, t = user("install", "--yes"); OK("install --yes: shows the risks, does not ask, installs", k == 0 and D.RISK in t and "Type yes" not in t and "INSTALLED " + VER in t and n.ours() == INSTALLED and problem(inst(n).intact) is None)
 same = all(D.sha(D.local(src)) == D.sha(open(n.f(D.H + "/" + name), "rb").read()) for src, name, _ in D.FILES) and all(D.sha(D.local(src)) == D.sha(open(n.f(D.LA + "/" + name), "rb").read()) for src, name, _ in D.LFILES); OK("every file arrived byte for byte, scripts without Windows line ends", same and b"\r" not in open(n.f(D.H + "/wireless.sh"), "rb").read())

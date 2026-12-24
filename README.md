@@ -51,7 +51,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 - The **original NBT** (iDrive 4). Not CIC, not NBT Evo, not EntryNav. **How to check:** <kbd>MENU</kbd> → Navigation → <kbd>OPTION</kbd> → at the bottom **Navigation system version**:
   the map's name must contain **NEXT**, for example `Road Map EUROPE EAST NEXT 2025`. In coding tools the unit is called `HU_NBT`.
 - **SSH root access** to the NBT and an **ENET cable**, both explained in nbt-aacp's README.
-- The USB Wi-Fi adapter **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`. It goes into the USB port where the phone's cable was.
+- The USB Wi-Fi adapter **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`. It goes into the USB port where the phone's cable was. In this test version the **Archer T2U V3** (`2357:011f`, the same chip) is taken too: not tried in our car; one report that its Wi-Fi comes up.
 - A computer: **Windows** 10 or 11, 64-bit, with nothing else to install; or **macOS or Linux** with [Python ↗](https://www.python.org/downloads/) 3.9 or newer (`python3 --version` shows it).
 - Your **phone paired** with the car over Bluetooth, and **"Maintain Bluetooth" off** in nbt-aacp's settings in iDrive (then restart the NBT and wait a minute).
 - Perhaps, the coding **`BTAS_IAP` = `aktiv`** in `HU_NBT`, with BimmerCode (expert mode) or E-Sys. Signs that it is off: the phone is on Bluetooth but wireless never starts, and iDrive shows no cover art
@@ -140,7 +140,7 @@ The mark says that nbt-wireless is **installed**; whether it runs is what `statu
 `python3 install.py status` (Windows: **5 Status** in the menu) says what it is waiting for. The most frequent ones:
 
 - **It worked, and after a restart of the car nothing comes:** run `enable` (the last step of [Install](#install)).
-- **"no Wi-Fi adapter":** pull it out and plug it in again. Only the T2U Nano, `2357:011e`, is supported.
+- **"no Wi-Fi adapter":** pull it out and plug it in again. Only the T2U Nano, `2357:011e`, is supported (this test version also takes the T2U V3, `2357:011f`).
 - **The phone is on Bluetooth, but nothing starts:** check the coding [`BTAS_IAP`](docs/DETAILS.md#the-coding-btas_iap).
 - **Android Auto does not come back after `stop` or `install`:** restart the NBT.
 

@@ -169,8 +169,12 @@ procs() {
 
 usb_now() { USBS=$(LD_LIBRARY_PATH=$LIBS $REALUSB 2>/dev/null); }
 
+# ADAPTER: which one, for nbtwifi. 011f is the T2U V3 (AC600 with the antenna), the same chip
 adapter() {
-  case "$USBS" in *0x2357*0x011e*) return 0 ;; esac
+  case "$USBS" in
+    *0x2357*0x011e*) ADAPTER=2357:011e; return 0 ;;
+    *0x2357*0x011f*) ADAPTER=2357:011f; return 0 ;;
+  esac
   return 1
 }
 
@@ -583,7 +587,7 @@ REALUSB 2>/dev/null | {
     case "$l" in
       "Device Address"*) a=${l##*: } ;;
       "Vendor "*) v=${l#*0x}; v=${v%% *} ;;
-      "Product "*0x011e*) [ "$v" = 2357 ] && h=1 ;;
+      "Product "*0x011e*|"Product "*0x011f*) [ "$v" = 2357 ] && h=1 ;;
       "Class "*)
         [ -z "$c" ] && { c=${l#*0x}; c=${c%% *}; }
         ;;
@@ -697,7 +701,7 @@ begin_aa() {
   (
     cd $W
     # beacons not held: an Android phone dozes, else it loses them (2026-12-18)
-    export LD_LIBRARY_PATH=$LIBS NBTWIFI_FW=$H NBTWIFI_PASS="$PASS" NBTWIFI_NOHOLD=1
+    export LD_LIBRARY_PATH=$LIBS NBTWIFI_FW=$H NBTWIFI_PASS="$PASS" NBTWIFI_NOHOLD=1 NBTWIFI_ADAPTER=$ADAPTER
     # the phone comes to us (TCP 5288), we do not go to its head unit server
     [ -n "$BTAA" ] && export NBTWIFI_AA_NOHUS=1
     (
@@ -1116,7 +1120,7 @@ begin() {
   own_iap || return 1
   (
     cd $W
-    export LD_LIBRARY_PATH=$LIBS NBTWIFI_FW=$H NBTWIFI_PASS="$PASS"
+    export LD_LIBRARY_PATH=$LIBS NBTWIFI_FW=$H NBTWIFI_PASS="$PASS" NBTWIFI_ADAPTER=$ADAPTER
     (
       echo 'exec 2>&1; echo $$ > wifi.pid; exec "$@"' | cat > go.sh
       sh go.sh $H/nbtwifi carplay "$SSID" "$CHANNEL" 864000 $CAR

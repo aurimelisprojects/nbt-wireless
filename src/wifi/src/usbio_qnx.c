@@ -1,5 +1,6 @@
 /* usbio.h with QNX 6.5's USB client library. Four reads are always queued, so nothing is lost between two polls. */
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -70,8 +71,10 @@ int usbio_open(struct usbio_info *info)
     struct usbd_desc_node *node, *ep_node;
     unsigned char *e;
     void *dd;
+    const char *want = getenv("NBTWIFI_ADAPTER");   /* what the controller saw in the USB list */
     int i, rc, again;
     memset(info, 0, sizeof(*info));
+    ident.device = want && !strcmp(want, "2357:011f") ? 0x011f : 0x011e;   /* T2U V3: the same chip. Else the T2U Nano, as always */
     sem_init(&g_rx_sem, 0, 0);
     sem_init(&g_tx_sem, 0, 0);
     sem_init(&g_txq_sem, 0, 0);
