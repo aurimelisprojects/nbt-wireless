@@ -190,8 +190,8 @@ refuses("the folder is in RAM, not on the disk", lambda n: None, {"DISK": "blk/r
 refuses("the host program is switched off (disabled)", lambda n: w(n, "disabled", ""))
 refuses("no address of the car", lambda n: os.remove(n.f(D.P + "/bt-own-addr")), word="Maintain Bluetooth")
 refuses("a boot.sh that cannot start us", lambda n: [w(n, "slot-%s/boot.sh" % s, "#!/bin/sh\n") for s in "ab"])
-for v in ("2026.12.12.36-57b2bb5b\n", "2026.12.28.61-96187d78\n", "2026.12.14.480-96187d78\n", ""): refuses("another version of the host program (%s)" % (v.strip() or "none"), lambda n: w(n, "slot-b/version", v), word="the only version nbt-wireless works with: it is " + (v.strip() or "unknown"))
-OK("the same version in install.py and wireless.sh", "\nHOST=%s\n" % D.HOST in read(os.path.join(D.ROOT, "src/controller/wireless.sh")))
+for v in ("2026.12.12.36-57b2bb5b\n", "2026.12.28.61-96187d78\n", "2026.12.14.480-96187d78\n", "2026.12.14.440-96187d78\n", "2026.12.14.45-96187d78\n", ""): refuses("another version of the host program (%s)" % (v.strip() or "none"), lambda n: w(n, "slot-b/version", v), word="the only versions nbt-wireless works with: it is " + (v.strip() or "unknown"))
+OK("the same versions in install.py and wireless.sh", "\nHOSTS=\"%s\"\n" % " ".join(D.HOSTS) in read(os.path.join(D.ROOT, "src/controller/wireless.sh")))
 n = Fake(); d = inst(n); d.install(); d.start(); d.enable(); d.stop(); INFO = n.f("/fs/ram3/nbt-aa-slot-info")
 write(n.f(D.P + "/slot-a/version"), "2026.12.28.61-96187d78\n"); n.before[D.P[1:] + "/slot-a/version"] = n.all()[D.P[1:] + "/slot-a/version"]
 for txt, run, chosen in (("the host program was updated", "a", "a"), ("another version is chosen, ours still runs", "b", "a"), ("another version still runs", "a", "b")):
@@ -199,6 +199,8 @@ for txt, run, chosen in (("the host program was updated", "a", "a"), ("another v
     OK(txt + ": neither started nor enabled, and it says why", all("works only with nbt-aacp " + D.HOST in x and "2026.12.28.61-96187d78" in x for x in e) and not os.path.exists(n.f(D.AUTO)) and not os.path.exists(n.r + "/runs"))
 write(n.f(D.P + "/slot"), "b\n"); write(INFO, "running=b\nselected=b\n"); d.start(); d.enable(); OK("back in the slot with ours: started and enabled", os.path.exists(n.f(D.AUTO)))
 write(n.f(D.P + "/slot"), "a\n"); write(INFO, "running=a\nselected=a\n"); d.disable(); d.status(); OK("with another version, disable, status and uninstall still work; uninstall leaves everything as before", d.uninstall() is not None and n.ours() == [] and n.all()[D.P[1:] + "/slot-b/version"] == n.before[D.P[1:] + "/slot-b/version"])
+for v in ("2026.12.14.44-e5f66d61\n", "2026.12.14.44\n"):
+    n = Fake(); w(n, "slot-b/version", v); d = inst(n); d.install(); d.start(); d.enable(); OK("on nbt-aacp %s: installed, started and enabled; the version comes back after uninstall" % v.strip(), os.path.exists(n.f(D.AUTO)) and (d.stop(), d.uninstall()) and n.ours() == [] and read(n.f(D.P + "/slot-b/version")) == v)
 def nophone(n): os.remove(n.f(D.P + "/bt-user"))
 n = Fake(); nophone(n); d = inst(n); d.anyphone = False; e = problem(d.install); OK("--own-only, but no phone is known", e and n.ours() == [] and "there is a phone that may connect" in e + " ".join(OUT[-30:]))
 n = Fake(env=None); nophone(n); a = n.all(); d = inst(n); d.install(); z = dict(l.split("=", 1) for l in read(n.f(D.H + "/conf")).splitlines())

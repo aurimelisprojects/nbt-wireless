@@ -2,11 +2,11 @@
 
 ## Unreleased
 
-- **nbt-wireless now starts only with the version of nbt-aacp it was made for, 2026.12.14.48.** With any other version it stays silent (controller, animation and
+- **nbt-wireless now starts only with nbt-aacp 2026.12.14.48, the version it was made for, and 2026.12.14.44, the one just before it.** With any other version it stays silent (controller, animation and
   touch pad program), and `install`, `start` and `enable` refuse and say why; `stop`, `disable`, `status`, `logs` and `uninstall` work as before. The next versions of nbt-aacp
   look for phones in another way and have wireless CarPlay of their own for the same Wi-Fi adapter: ours would not work there, but would keep trying and stop the NBT's iPod
-  program each time. Install this version **before** you update nbt-aacp. In the slot with 2026.12.14.48 it works as always, also after switching back to it.
-- Not tried in a car yet.
+  program each time. Install this version **before** you update nbt-aacp. In a slot with one of these two it works as always, also after switching back to it.
+- In our car we use 2026.12.14.48. With 2026.12.14.44, one owner told us that wireless CarPlay works; this new check was not tried in a car with it.
 
 ## v2026.12.24-rc3
 

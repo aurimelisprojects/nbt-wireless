@@ -42,7 +42,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 | Step | What to do |
 |---|---|
 | **1. The main program** | Install **nbt-aacp** by valinet, [version 2026.12.14.48 ↗](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d), as [its README ↗](https://github.com/valinet/nbt-aacp#install) says, then come back here for step 2. Windows: the `….exe`; macOS, Linux: the `…-python.zip` |
-| **2. Check it** | CarPlay or Android Auto works **over the cable**, and iDrive shows the right version: hold <kbd>BACK</kbd>, <kbd>OPTION</kbd> → **Settings** → **About**, the slot "(in use)" begins with **`2026.12.14.48`**. nbt-wireless works **only with this version**: with any other it does not install and does not start |
+| **2. Check it** | CarPlay or Android Auto works **over the cable**, and iDrive shows the right version: hold <kbd>BACK</kbd>, <kbd>OPTION</kbd> → **Settings** → **About**, the slot "(in use)" begins with **`2026.12.14.48`**. The version just before it, `2026.12.14.44`, is accepted too. With **any other version** nbt-wireless does not install and does not start |
 | **3. The wireless patch** | Install **nbt-wireless**, this project, from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest). Windows: the `…-windows.zip`; macOS, Linux: the other `.zip`. See [Install](#install) |
 | **4. Check it** | CarPlay or Android Auto comes **without the cable**, and "About" shows [our mark](#check-the-result-in-idrive) |
 

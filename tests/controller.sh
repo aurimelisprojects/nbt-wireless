@@ -1343,7 +1343,7 @@ for sc in $ALL; do
       sleep 2
       # nothing at all: no program, no usb list of ours, no log, the start is not counted
       quiet() { [ -z "$(P "wireless.sh run")" ] && [ ! -e $T/bin/usb ] && [ ! -d $T/ram/nbt-wl ] && [ ! -f $T/h/starts ]; }
-      for v in 2026.12.12.36-57b2bb5b 2026.12.28.61-96187d78 2026.12.28.61-W1223-96187d78 2026.12.14.480-96187d78 2027.12.14.48-96187d78 ""; do
+      for v in 2026.12.12.36-57b2bb5b 2026.12.28.61-96187d78 2026.12.28.61-W1223-96187d78 2026.12.14.480-96187d78 2026.12.14.440-96187d78 2026.12.14.45-96187d78 2027.12.14.48-96187d78 ""; do
         echo "$v" > $T/slot-b/version
         auto
         k=$?
@@ -1351,7 +1351,7 @@ for sc in $ALL; do
         k="$k $?"
         sleep 3
         OK "version '$v': nothing starts, start says why" \
-          '[ "$k" = "1 1" ] && quiet && grep -q "works only with nbt-aacp 2026.12.14.48, this is ${v:-an unknown version}" $T/c/start.txt'
+          '[ "$k" = "1 1" ] && quiet && grep -q "works only with nbt-aacp 2026.12.14.44 and 2026.12.14.48, this is ${v:-an unknown version}" $T/c/start.txt'
       done
       rm $T/slot-b/version
       auto
@@ -1367,7 +1367,7 @@ for sc in $ALL; do
       OK "another version runs, ours is only chosen: nothing starts" quiet
       echo a > $T/slot
       printf 'running=b\nselected=a\n' > $T/ram/nbt-aa-slot-info
-      for v in 2026.12.14.48 2026.12.14.48-W1223-be19f03d 2026.12.14.48-be19f03d+nbt-w.12.23; do
+      for v in 2026.12.14.48 2026.12.14.48-W1223-be19f03d 2026.12.14.48-be19f03d+nbt-w.12.23 2026.12.14.44 2026.12.14.44-e5f66d61 2026.12.14.44-W1223-e5f66d61; do
         echo $v > $T/slot-b/version
         OK "ours as '$v'" '$SH $T/h/wireless.sh host'
       done

@@ -71,8 +71,8 @@ installed, or better try without it first.
 - **After `enable`**, if the NBT restarts twice within 3 minutes of a start or of a session, the controller does not start by itself any more
   (`status` says why, `enable` allows it again). The touch pad program stops the same way after two restarts within 60 s of its first session,
   the animation after two restarts while it was shown; `install` lets them start again.
-- **After an update of nbt-aacp the phone does not come without the cable any more:** nbt-wireless works only with nbt-aacp 2026.12.14.48 and does not start with
-  another version; `status` says "NOT STARTED". Go back to the slot with that version (iDrive: "About" → "Reboot and use slot …"), or remove nbt-wireless with
+- **After an update of nbt-aacp the phone does not come without the cable any more:** nbt-wireless works only with nbt-aacp 2026.12.14.44 and 2026.12.14.48 and does not start with
+  another version; `status` says "NOT STARTED". Go back to a slot with one of these (iDrive: "About" → "Reboot and use slot …"), or remove nbt-wireless with
   `uninstall` and use what the new version offers.
 - **No SSH:** nothing of ours can be switched off or removed without it; unplug the adapter, and get SSH back as the host program's README says
   ([Requirements](https://github.com/valinet/nbt-aacp#requirements-before-you-start)). The host program's own safety net for a version of it that

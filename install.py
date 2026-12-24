@@ -29,7 +29,8 @@ H, NEW, OLD, AUTO, RUN = P + "/nbt-wireless", P + "/nbt-wireless.new", P + "/nbt
 MARK = "# nbt-wireless-launcher"                      # how we know our own cluster-trace.sh
 SKIP = re.compile(r"^(logs|logs\.prev|freeze-.*|nbt-wireless|nbt-wireless\.new|nbt-wireless\.old|langas|langas\.new|langas\.old|langas\.naujas)$")   # neither backed up nor compared
 OURS = {"trace-cluster", "cluster-trace.sh", "cluster-trace.sh.n"}
-HOST = "2026.12.14.48"                                # the only version of the host program that this works with; the same in wireless.sh, which looks at every start
+HOSTS = ("2026.12.14.44", "2026.12.14.48")            # the only versions of the host program that this works with; the same in wireless.sh, which looks at every start
+HOST = " and ".join(HOSTS)
 SSID = "nbt-wireless-"                               # and 4 random characters: a phone used in two cars must not mix them up
 # file here -> name in the NBT, mode
 FILES = [("src/controller/wireless.sh", "wireless.sh", "700"), ("src/controller/bmw_iap.sh", "bmw_iap.sh", "700"), ("build/btlink", "btlink", "700"),
@@ -60,7 +61,7 @@ There is no warranty: you do this at your own risk (see "Disclaimer" in README.m
 Install, set up and test it only while parked."""
 
 
-OTHER = "Nothing of ours starts with another version. Go back to that one, or remove nbt-wireless (uninstall)"
+OTHER = "Nothing of ours starts with another version. Go back to one of these, or remove nbt-wireless (uninstall)"
 
 
 class Problem(Exception): pass
@@ -88,7 +89,7 @@ def mark(v): return "W" + (v.split("-", 1)[1] if "-" in v else v.split(".", 1)[1
 OUR_PACKAGE = "+nbt-wireless"                                                                    # the end of our changed plugin's package version
 PKG = re.compile(r"\+nbt-?w[\w.-]*(?=\n|$)")                                                     # that end, also with our version in it, e.g. +nbtw.12.20.3
 LINE = 52                                                                                         # iDrive's "About" shows about 52 characters of "Slot A: … (in use)"
-def host_ok(v): return re.match(re.escape(HOST) + r"(?=[-+]|$)", v) is not None                 # as host() in wireless.sh
+def host_ok(v): return re.match("(%s)" % "|".join(map(re.escape, HOSTS)) + r"(?=[-+]|$)", v) is not None                 # as host() in wireless.sh
 def without_w(v): return re.sub(r"^([\d.]+)-W[\w.]+", r"\1", v)                        # 2026.12.14.48-W12203-be19… -> 2026.12.14.48-be19…
 def with_w(v, w): return re.sub(r"^([\d.]+\d)", r"\1-" + w, without_w(v), count=1)
 def plain(v): return PKG.sub(OUR_PACKAGE, without_w(v), count=1)                           # the version text as the installer wrote it
@@ -261,7 +262,7 @@ class Installer:
         slot = self.cat(P + "/slot").decode("ascii", "replace").strip().lower(); boot = self.cat("%s/slot-%s/boot.sh" % (P, slot)).decode("utf-8", "replace") if slot in ("a", "b") else ""
         ver = self.host(slot) if boot else ""
         line("host program (valinet/nbt-aacp)", bool(boot), "slot %s, %s" % (slot.upper(), ver or "version unknown"))
-        line("host program is %s, the only version nbt-wireless works with" % HOST, host_ok(ver), "" if host_ok(ver) else "it is %s. %s" % (ver or "unknown", OTHER))
+        line("host program is %s, the only versions nbt-wireless works with" % " or ".join(HOSTS), host_ok(ver), "" if host_ok(ver) else "it is %s. %s" % (ver or "unknown", OTHER))
         line("its boot.sh can start us", "$P/trace-cluster" in boot and "sh $P/cluster-trace.sh" in boot)
         line("host program is not switched off", not self.there(P + "/disabled"))
         df = self.sh("df -k %s" % P, ok=False).split("\n")[-1].split(); free = int(df[3]) // 1024 if len(df) >= 5 and df[3].isdigit() else 0
