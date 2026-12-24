@@ -763,7 +763,7 @@ aa_bt() {
   (
     cd $W
     # the guard keeps BMW's single "turn down" place busy when the phone asks (aabt.c)
-    export LD_LIBRARY_PATH=$LIBS NBTWIFI_PASS="$PASS" NBTAA_GUARD="${AAGUARD:-1}"
+    export LD_LIBRARY_PATH=$LIBS NBTWIFI_PASS="$PASS" NBTAA_GUARD="${AAGUARD:-1}" NBTAA_RENEW="${AARENEW:-30}"
     exec /bin/on -p 30 $H/aabt 86400 $ANDROID "$SSID" $bs
   ) </dev/null > $W/aabt.log 2>&1 &
   # $R/nbt-bt-iap only once aabt has touched BMW's IAP: before that (bad arguments, no Bluetooth

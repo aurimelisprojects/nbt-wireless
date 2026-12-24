@@ -21,6 +21,14 @@
  * channel closed, and from then on 'IAP' with Android Auto's UUID could not be registered again (ERROR_DEFAULT) until the NBT restarted.
  * So we wait for the NBT's SERVICE_DISCONNECTED (up to 3 s) before deregistering, every answer of the NBT goes to the log, and when the
  * borrowing fails, the phone's channel is closed and the deregistration repeated, twice at most.
+ * The renewal (NBTAA_RENEW=<seconds>, 30 without it, 0 = never; 2026-12-24, not tried in a car): a phone that is on the car's Bluetooth already
+ * may never ask for a service that was registered once (reports of phones that never asked; nbt-aacp's nbt_btlink saw the same in a car,
+ * 2026-12-22, and registers its service anew every 30 s). So while nobody asks and no channel is open, 'IAP' is deregistered and registered
+ * again that often, 20 times at most between two sessions. Not before the NBT has reported the last channel closed (see above), and a
+ * deregistration the NBT refuses (ERROR_DEFAULT: a request or a channel of the phone is there) leaves the service as it is. A registration
+ * that fails after it ends the program as at the start, with the NBT's own IAP given back. The main loop's read is ended by an alarm for it.
+ * A phone that said it is on our Wi-Fi (WifiConnectStatus 0; the channel's process ends with 7 then) has its session: nothing is renewed
+ * until it asks again.
  * Client name NBTWA. Every line with milliseconds since start. Nothing is written to disk. */
 typedef unsigned size_t;
 int open(const char *, int, ...); int close(int); int read(int, void *, unsigned); int write(int, const void *, unsigned);
@@ -33,15 +41,22 @@ struct ts { int sec, nsec; }; int clock_gettime(int, struct ts *);
 #define errno (*__get_errno_ptr())
 #define AA_UUID "4de17a00-52cb-11e6-bdf4-0800200c9a66"
 #define BMW_UUID "00000000-DECA-FADE-DECA-DEAFDECACAFE"
+#define REGISTER_AA "BSS_GAP_SppUuidRegister name='IAP' uuidReg='" AA_UUID "' uuidCon='' type=DevB"
+#define RENEWALS 20
 
 static unsigned t0;
 static unsigned ms(void) { struct ts t; clock_gettime(2, &t); return (unsigned)t.sec * 1000u + (unsigned)t.nsec / 1000000u - t0; }
 static int fd = -1, id, connected, pending, closed_ev; static volatile int child, gone; static char buf[0x4001];
+/* the renewal: every renew_ms; quiet = when the phone, or the NBT about it, was last heard of; chan = a channel the NBT has not reported
+ * closed yet; heard = the phone asked while an answer to a call was waited for; up = the phone joined our Wi-Fi and has not asked since */
+static unsigned renew_ms = 30000, quiet, renewals; static int chan, heard; static volatile int up;
 static const char *phone, *ssid, *bssid, *pass, *ip = "192.168.77.1"; static unsigned port = 5288;
 static void out(const char *a, const char *b) { printf("%6u aabt: %s%s\n", ms(), a, b); fflush(0); }
 static void say(const char *m) { write(fd, m, strlen(m)); }
 /* The NBT reports our channel IAP1 closed; seen in whatever we read, also while waiting for an answer */
-static void note(void) { if (strstr(buf, "NAME=BSS_GAP_SERVICE_DISCONNECTED") && strstr(buf, "instance=\\'IAP1\\'")) closed_ev = 1; }
+static void note(void)
+{ if (strstr(buf, "NAME=BSS_GAP_SERVICE_DISCONNECTED") && strstr(buf, "instance=\\'IAP1\\'")) { closed_ev = 1; chan = 0; }
+  if (strstr(buf, "NAME=BSS_GAP_SERVICE_REQUEST ") && strstr(buf, "service=\\'IAP\\'")) heard = 1; }
 /* The NBT's answer in the log: "what: error=..." */
 static void told(const char *what, int r)
 { char *e = strstr(buf, " error="), x[120]; int i = 0; if (e) for (++e; e[i] && e[i] != ';' && i < 100; ++i) x[i] = e[i]; x[i] = 0;
@@ -116,7 +131,7 @@ static int send_msg(int d, int mid, const unsigned char *p, unsigned n)
 }
 static void wpp(void)
 {
-    unsigned char b[2048], p[300], *o; int d = -1, n, t; unsigned have = 0, len, mid;
+    unsigned char b[2048], p[300], *o; int d = -1, n, t, joined = 0; unsigned have = 0, len, mid;
     for (t = 0; t < 50 && d < 0; ++t) { d = open("/dev/IAP1", 2); if (d < 0) delay(100); }
     if (d < 0) { out("/dev/IAP1: ", strerror(errno)); _exit(1); }
     o = pb_str(p, 1, ip); o = pb_int(o, 2, port);
@@ -124,7 +139,7 @@ static void wpp(void)
     out("WifiStartRequest sent", "");
     for (;;) {
         n = read(d, b + have, sizeof b - have);
-        if (n <= 0) { out("the phone's channel ended: ", n < 0 ? strerror(errno) : "closed"); _exit(0); }
+        if (n <= 0) { out("the phone's channel ended: ", n < 0 ? strerror(errno) : "closed"); _exit(joined ? 7 : 0); }
         have += (unsigned)n;
         while (have >= 4 && have >= 4 + (len = (unsigned)b[0] << 8 | b[1])) {
             char x[80]; mid = (unsigned)b[2] << 8 | b[3];
@@ -134,6 +149,7 @@ static void wpp(void)
             } else if (mid == 7 || mid == 6) {
                 unsigned v = len >= 2 && (b[4] & 7) == 0 ? b[5] : 999;
                 snprintf(x, sizeof x, "%s, status %u (%u bytes)", mid == 7 ? "WifiStartResponse" : "WifiConnectStatus", v, len); out(x, "");
+                if (mid == 6) joined = !v;
             } else { snprintf(x, sizeof x, "message %u, %u bytes", mid, len); out(x, ""); }
             for (t = 0; (unsigned)t < have - 4 - len; ++t) b[t] = b[t + 4 + len];
             have -= 4 + len;
@@ -180,7 +196,8 @@ static void open_gcf(void)
     say("CTRL REGS NBTWA GCF_Version='1.0' INFO='NBTWA:wireless Android Auto' VERSION='1.0' CONFIG={ };");
     say("CTRL REGA NBTWA ADDR=NBTWA ;"); say("CTRL REGF NBTWA ;");
 }
-static void reaped(int x) { int st, e = errno; (void)x; if (child > 0 && waitpid(child, &st, 0) == child) { child = 0; gone = 1; out("session on /dev/IAP1 over", ""); } errno = e; }
+static void reaped(int x) { int st, e = errno; (void)x; if (child > 0 && waitpid(child, &st, 0) == child) { child = 0; gone = 1; out("session on /dev/IAP1 over", "");
+    if (!(st & 0xff) && (st >> 8 & 0xff) == 7) { up = 1; out("the phone is on our Wi-Fi: no renewal until it asks again", ""); } } errno = e; }
 /* our channel is over: the NBT's list must know, or it keeps 'IAP' CONNECTED and the phone never asks again (car 2026-12-19, the phone left
  * Bluetooth for 9 s: no SERVICE_DISCONNECTED came, the read on /dev/IAP1 did not end either). The answer is not waited for */
 static void release(const char *why)
@@ -204,6 +221,43 @@ static int phone_left(void)
     return 1;
 }
 static void late(int x) { (void)x; out("no answer from the Bluetooth service at the end", ""); _exit(3); }
+static void finish(int x);
+/* 'IAP' with Android Auto's UUID. The phone's old channel may hold it (car 2026-12-20): closed, deregistered, again, twice at most.
+ * 0 = it is ours; else buf has the NBT's last answer */
+static int borrow(void)
+{
+    int n;
+    for (n = 0; call(REGISTER_AA); ++n) {
+        if (n == 2) return 1;
+        told("SppUuidRegister AA IAP", 1);
+        disconnect(); told("SppUuidDeregister IAP", call("BSS_GAP_SppUuidDeregister name='IAP'"));
+    }
+    return 0;
+}
+/* the service taken out and registered again (the main loop calls it only while nobody asks and no channel is open). "INVALID_PARAM" to
+ * the deregistration: nothing named IAP is there (the car's Bluetooth forgot it), so it is registered */
+static void renew(void)
+{
+    char x[100]; int r;
+    heard = 0; ++renewals;
+    r = call("BSS_GAP_SppUuidDeregister name='IAP'");
+    if (r < 0) return;   /* no answer: call() said so */
+    if (r && !strstr(buf, "INVALID_PARAM") && !strstr(buf, "not found")) { snprintf(x, sizeof x, "renewal %u: left as it is, SppUuidDeregister IAP", renewals); told(x, r); return; }
+    if (borrow()) { out("IAP not borrowed: ", buf); finish(0); }
+    snprintf(x, sizeof x, "renewal %u: the service is registered anew%s", renewals, heard ? " (the phone asked meanwhile)" : ""); out(x, "");
+}
+/* the main loop's read, ended by an alarm when the renewal is due. The alarm already set, the time limit of the whole program, keeps its
+ * handler and goes on, as in wait_closed; when it comes first, it is left alone */
+static int wait_read(unsigned due)
+{
+    unsigned t = ms(), s = due > t ? (due - t + 999) / 1000 : 1, rem = alarm(0); void (*old)(int); int n, e;
+    if (rem && rem <= s) { alarm(rem); return read(fd, buf, sizeof buf - 1); }
+    old = signal(14, woke); alarm(s);
+    n = read(fd, buf, sizeof buf - 1); e = errno;
+    alarm(0); signal(14, old);
+    if (rem) { s = (ms() - t) / 1000; alarm(rem > s ? rem - s : 1); }
+    errno = e; return n;
+}
 static void finish(int x)
 {
     int st;
@@ -214,7 +268,7 @@ static void finish(int x)
 }
 int main(int argc, char **argv)
 {
-    char m[300], want[24]; int n, bad = 0; unsigned asked = 0;
+    char m[300], want[24], *v; int n, bad = 0; unsigned asked = 0, due;
     t0 = 0; t0 = ms();
     if (argc == 2 && !strcmp(argv[1], "restore")) {   /* an earlier one was killed: the NBT's IAP back, nothing else */
         signal(14, late); alarm(20); open_gcf();
@@ -225,6 +279,7 @@ int main(int argc, char **argv)
     if (argc > 5) ip = argv[5];
     if (argc > 6) port = (unsigned)atoi(argv[6]);
     if (strlen(phone) != 17 || strlen(bssid) != 17 || !pass || strlen(pass) < 8 || strlen(ssid) > 32 || strlen(pass) > 63) { out("bad arguments", ""); return 2; }
+    if ((v = getenv("NBTAA_RENEW"))) { n = atoi(v); renew_ms = n <= 0 ? 0 : n < 10 ? 10000u : (unsigned)n * 1000u; }   /* the phone asks every 5 s */
     guard_start();   /* before our own signals and client: it must have neither */
     open_gcf();
     call("Monitor_SetMsgEvent mode=MONITOR_MODE_SET msg_type=MONITOR_MSG_EVNT msg_addr='SERVICE_REQUEST' evnt_dest_addr='NBTWA'");
@@ -232,21 +287,25 @@ int main(int argc, char **argv)
     signal(18, reaped);
     signal(15, finish); signal(2, finish); signal(1, finish); signal(14, finish); alarm((unsigned)atoi(argv[1]));
     told("SppUuidDeregister BMW IAP", call("BSS_GAP_SppUuidDeregister name='IAP'"));
-    for (n = 0; call("BSS_GAP_SppUuidRegister name='IAP' uuidReg='" AA_UUID "' uuidCon='' type=DevB"); ++n) {
-        if (n == 2) { out("IAP not borrowed: ", buf); finish(0); }
-        told("SppUuidRegister AA IAP", 1);   /* the phone's old channel may hold it (car 2026-12-20): closed, deregistered, again */
-        disconnect(); told("SppUuidDeregister IAP", call("BSS_GAP_SppUuidDeregister name='IAP'"));
-    }
-    out("IAP borrowed, waiting for the phone", "");
+    if (borrow()) { out("IAP not borrowed: ", buf); finish(0); }
+    out("IAP borrowed, waiting for the phone", ""); quiet = ms();
     for (;;) {
         char *a;
-        if (gone) release("the session ended");
-        n = read(fd, buf, sizeof buf - 1);
+        if (gone) { release("the session ended"); quiet = ms(); }
+        due = 0;
+        if (renew_ms && renewals < RENEWALS && !connected && !chan && !pending && !up && child <= 0) {
+            due = quiet + renew_ms;
+            if (ms() >= due) { renew(); quiet = ms(); continue; }
+        }
+        n = due ? wait_read(due) : read(fd, buf, sizeof buf - 1);
+        if (n <= 0 && due && ms() >= due) continue;   /* woken for the renewal (the NBT ends that read with "Bad file descriptor") */
         /* the phone left and the child ended: this read comes back with "Bad file descriptor", not EINTR, although the service still
          * answers (car 2026-12-19: we gave up here, and the phone that came back found nobody). Only a lasting error ends us */
         if (n <= 0) { if (errno == 4) continue; if (++bad < 20) { delay(100); continue; } out("scp_pss: ", strerror(errno)); finish(0); }
         bad = 0; buf[n] = 0;
+        if (strstr(buf, "NAME=BSS_GAP_SERVICE_REQUEST ") && strstr(buf, "service=\\'IAP\\'")) quiet = ms();   /* whoever asks: no renewal now */
         if (strstr(buf, "NAME=BSS_GAP_SERVICE_REQUEST ") && strstr(buf, "service=\\'IAP\\'") && (a = strstr(buf, "address=\\'")) && same_addr(a + 10)) {
+            up = 0;
             if (child > 0 || (pending && ms() - asked < 10000)) continue;
             snprintf(m, sizeof m, "CALL NBTWA:%d BSS_GAP_ServiceConnect device='BtCtrl' instance='IAP1' address='%s' service='IAP';", ++id, phone);
             say(m); pending = id; asked = ms();
@@ -257,17 +316,17 @@ int main(int argc, char **argv)
         if (pending) {
             snprintf(want, sizeof want, "NBTWA:%d ", pending);
             if (strstr(buf, "RESP") && strstr(buf, want)) {
-                pending = 0; hold(0, 0);
+                pending = 0; hold(0, 0); quiet = ms();
                 if (!strstr(buf, "ERROR_NONE")) { char *e = strstr(buf, " error="); out("not accepted:", e ? e : buf);
                     if (g) { printf("%6u aabt: guard: %u rejects of nobody, %u busy, %u unanswered\n", ms(), g->calls, g->busy, g->lost); fflush(0); hold(asked + 5040, asked + 5340); }
                     continue; }
-                connected = 1; out("accepted, Android Auto's channel is open", "");
+                connected = chan = 1; renewals = 0; out("accepted, Android Auto's channel is open", "");
                 n = fork();
                 if (!n) { signal(15, (void (*)(int))0); signal(14, (void (*)(int))0); signal(2, (void (*)(int))0); signal(1, (void (*)(int))0); signal(18, (void (*)(int))0); wpp(); }
                 if (n < 0) out("fork: ", strerror(errno)); else child = n;
             }
         }
-        if (strstr(buf, "NAME=BSS_GAP_DEVICE_LIST_CHANGED") && (child > 0 || connected) && phone_left()) { release("the phone left Bluetooth"); pending = 0; }
-        if (strstr(buf, "NAME=BSS_GAP_SERVICE_DISCONNECTED") && strstr(buf, "instance=\\'IAP1\\'")) { connected = 0; out("the car reports the channel closed", ""); }
+        if (strstr(buf, "NAME=BSS_GAP_DEVICE_LIST_CHANGED") && (child > 0 || connected) && phone_left()) { release("the phone left Bluetooth"); pending = 0; quiet = ms(); }
+        if (strstr(buf, "NAME=BSS_GAP_SERVICE_DISCONNECTED") && strstr(buf, "instance=\\'IAP1\\'")) { connected = chan = 0; quiet = ms(); out("the car reports the channel closed", ""); }
     }
 }

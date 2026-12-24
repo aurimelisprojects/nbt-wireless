@@ -1,5 +1,12 @@
 # Changelog
 
+## Not released
+
+- **Wireless Android Auto: the Bluetooth service is registered anew every 30 s while the phone does not ask.** For phones that are on the car's
+  Bluetooth, with our Wi-Fi up, and never start (reported with two Samsung phones; the host project's own wireless found the same with other
+  phones and does this too). At most 20 times between two sessions, never while a phone asks or a channel is open. `AARENEW=0` in `conf` switches
+  it off. Not tried in a car yet.
+
 ## v2026.12.24-rc1
 
 For testing: wireless CarPlay without the coding `BTAS_IAP`, and updating in one step.

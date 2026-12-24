@@ -49,6 +49,12 @@ The NBT used to win that race most of the time. Its library carries out only one
 is not rejected. The phone asks every 5.1–5.3 s, so from 5.04 s after its last request a second process of `aabt` (the *guard*) keeps the NBT busy
 with rejections of nobody (address 0) until our answer to the phone is through. In the car the phone was then accepted at its first request.
 
+Some phones that are on the car's Bluetooth already never ask for the service once it is registered. So while no phone asks and no channel is
+open, `aabt` takes the registration out and makes it again every 30 s, 20 times at most between two sessions (`AARENEW` in `conf`: the seconds,
+`0` switches it off). It does not do that before the NBT has reported the last channel closed, and when the NBT refuses to take the registration
+out, it is left as it is. Once a phone has said on its channel that it joined our Wi-Fi, nothing is renewed until that phone asks again or `aabt`
+is started anew (the controller does that when the phone leaves the car's Bluetooth). Not tried in a car yet.
+
 When `aabt` gives `IAP` back, it first waits until the NBT reports the phone's channel closed: deregistering earlier was accepted, but afterwards the service
 could not be registered again until the head unit restarted. That is not the whole story yet: stopping `aabt` in the middle of a session can still
 leave the NBT in that state (see [Known problems](TROUBLESHOOTING.md#known-problems)).

@@ -56,7 +56,7 @@ void (*s_signal(int s, void (*f)(int)))(int) { if (s == 15) onterm = f; return 0
 unsigned s_alarm(unsigned x) { (void)x; return 0; } unsigned s_delay(unsigned x) { (void)x; return 0; }
 int *s_errno(void) { return &s_err; } void s_exit(int c) { longjmp(out_, c + 1); }
 struct ts; int s_clock(int a, struct ts *t) { (void)a; ((int *)t)[0] = ((int *)t)[1] = 0; return 0; }
-char *s_getenv(const char *x) { (void)x; return "made-up-password"; }
+char *s_getenv(const char *x) { return strcmp(x, "NBTAA_RENEW") ? "made-up-password" : 0; }   /* the renewal as in the car (sim_renew.c has its clock) */
 int b_main(int, char **);
 int main(int c, char **a)
 {

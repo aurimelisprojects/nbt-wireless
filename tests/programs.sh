@@ -17,6 +17,9 @@ echo "== aabt"; D="-Dmain=b_main -D__get_errno_ptr=s_errno -Dclock_gettime=s_clo
 sed 's/typedef unsigned size_t;/typedef unsigned long size_t;/' ../src/bluetooth/aabt.c > $T/aabt.c
 $CC -w -fno-builtin $D -c $T/aabt.c -o $T/aabt.o && $CC -w -c bluetooth/sim_aabt.c -o $T/sim_aabt.o && $CC $T/aabt.o $T/sim_aabt.o -o $T/sim_aabt || { echo "BAD    aabt does not compile"; exit 2; }
 for x in "restore bmw 0" "restore aa 0" "restore none 0" "restore aa 2" "session bmw 0" "session none 0" "lost bmw 0" "leaves bmw 0" "dead bmw 0" "stopped bmw 0" "hung bmw 0"; do o=$($T/sim_aabt $x); r=$?; OK $r "$x: $(echo "$o" | grep -E '^(  ok|BAD|STUCK)' | sed 's/^.*: //')"; done
+# ---- aabt's renewal of Android Auto's registration, with a make-believe clock (bluetooth/sim_renew.c)
+$CC -w -c bluetooth/sim_renew.c -o $T/sim_renew.o && $CC $T/aabt.o $T/sim_renew.o -o $T/sim_renew || { echo "BAD    the renewal test does not compile"; exit 2; }
+for x in renew eintr off busy fails asking limit end open after gone meanwhile other again session nowifi resumes; do o=$($T/sim_renew $x); r=$?; OK $r "renewal $x: $(echo "$o" | grep -E '^(  ok|BAD|STUCK)' | sed 's/^[^:]*: //')"; done
 
 # ---- aabt's guard: keeps the NBT's single reject place busy only while the phone may ask
 echo "== aabt guard"; sed -E -e '/^typedef unsigned size_t;|^int open\(|^int printf\(|^unsigned alarm\(|^char \*strerror\(|^char \*getenv\(|^void \*mmap\(/d' ../src/bluetooth/aabt.c > $T/aabt_g.c
