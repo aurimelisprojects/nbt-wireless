@@ -2,16 +2,15 @@
 
 ## v2026.12.25
 
-For **nbt-aacp 2026.12.14.48** (and 2026.12.14.44, and the package nbt-android-auto 2026.12.14) only. nbt-aacp `v2026.12.24.150` and later look for phones in another way and bring wireless
-CarPlay of their own for the same Wi-Fi adapter: nbt-wireless does not work there. If you want to update nbt-aacp, update nbt-wireless to this
-version first, or remove it with `uninstall`.
+For **nbt-aacp 2026.12.14.48** (and 2026.12.14.44, and the package nbt-android-auto 2026.12.14) only. It does not work with later versions of nbt-aacp.
+If you want to update nbt-aacp, update nbt-wireless to this version first, or remove it with `uninstall`.
 
 - **nbt-wireless now starts only with nbt-aacp 2026.12.14.48, the version it was made for, with 2026.12.14.44, the one just before it, and with
   the package nbt-android-auto 2026.12.14.** With any
   other version it stays silent (controller, animation and touch pad program), and `install`, `update`, `start` and `enable` refuse and say why;
-  `stop`, `disable`, `status`, `logs` and `uninstall` work as before. Without this check, ours would keep trying next to a later nbt-aacp and stop
+  `stop`, `disable`, `status`, `logs` and `uninstall` work as before. Without this check, ours would keep trying next to another version and stop
   the NBT's iPod program each time. In a slot with one of these versions it works as always, also after switching back to it. In our car since
-  2026-12-23, with 2026.12.14.48 in one slot and a later nbt-aacp in the other: there ours stayed silent. With 2026.12.14.44 and with
+  2026-12-23, with 2026.12.14.48 in one slot and another version in the other: there ours stayed silent. With 2026.12.14.44 and with
   nbt-android-auto 2026.12.14, one owner each told us that wireless CarPlay works.
 
 - **For the few Android phones that are on the car's Bluetooth and never start wireless Android Auto**, while the NBT waits for them. Some people

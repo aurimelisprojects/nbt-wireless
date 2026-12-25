@@ -64,8 +64,7 @@ Z=$H/logs
 KEEP=20
 # the only versions of the host program that this works with (install.py has the same): two of nbt-aacp, and
 # the package nbt-android-auto 2026.12.14, which calls itself just that. A later one looks
-# for phones in another way and has wireless CarPlay of its own, for the same adapter: with any other
-# version nothing of ours starts
+# for phones in another way: with any other version nothing of ours starts
 HOSTS="2026.12.14.44 2026.12.14.48 2026.12.14"
 
 say() {

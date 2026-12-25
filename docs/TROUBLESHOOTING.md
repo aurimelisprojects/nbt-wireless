@@ -75,7 +75,7 @@ installed, or better try without it first.
   the animation after two restarts while it was shown; `install` lets them start again.
 - **After an update of nbt-aacp the phone does not come without the cable any more:** nbt-wireless works only with nbt-aacp 2026.12.14.44 and 2026.12.14.48, and with the package
   nbt-android-auto 2026.12.14, and does not start with another version; `status` says "NOT STARTED". Go back to a slot with one of these (iDrive: "About" → "Reboot and use slot …"), or remove nbt-wireless with
-  `uninstall` and use what the new version offers.
+  `uninstall`.
 - **No SSH:** nothing of ours can be switched off or removed without it; unplug the adapter, and get SSH back as the host program's README says
   ([Requirements](https://github.com/valinet/nbt-aacp#requirements-before-you-start)). The host program's own safety net for a version of it that
   crashes is step 5 of [its install steps](https://github.com/valinet/nbt-aacp#steps).

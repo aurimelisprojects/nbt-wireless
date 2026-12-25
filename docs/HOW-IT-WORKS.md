@@ -109,5 +109,5 @@ Two things, both in RAM only: nothing of this is written to the disk, and all of
 - The channel is 36, with 802.11n. Whether and how 5 GHz may be used in a car differs from country to country.
 - It works with three versions of the host program only: nbt-aacp 2026.12.14.44 and 2026.12.14.48, and the package nbt-android-auto 2026.12.14. `wireless.sh host` compares the version of the slot that runs with them, and with any
   other nothing of ours starts: neither the controller nor the animation nor the touch pad program. `install.py` refuses to install, start or enable
-  there. Later versions of the host program look for phones in another way and bring wireless CarPlay of their own for the same Wi-Fi adapter. A weekly
+  there. Later versions of the host program look for phones in another way. A weekly
   job in this repository looks for changes in what we hold on to.
