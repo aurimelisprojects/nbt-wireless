@@ -29,8 +29,8 @@ H, NEW, OLD, AUTO, RUN = P + "/nbt-wireless", P + "/nbt-wireless.new", P + "/nbt
 MARK = "# nbt-wireless-launcher"                      # how we know our own cluster-trace.sh
 SKIP = re.compile(r"^(logs|logs\.prev|freeze-.*|nbt-wireless|nbt-wireless\.new|nbt-wireless\.old|langas|langas\.new|langas\.old|langas\.naujas)$")   # neither backed up nor compared
 OURS = {"trace-cluster", "cluster-trace.sh", "cluster-trace.sh.n"}
-HOSTS = ("2026.12.14.44", "2026.12.14.48")            # the only versions of the host program that this works with; the same in wireless.sh, which looks at every start
-HOST = " and ".join(HOSTS)
+HOSTS = ("2026.12.14.44", "2026.12.14.48", "2026.12.14")         # the only versions of the host program that this works with; the same in wireless.sh, which looks at every start
+HOST = "2026.12.14.44 and 2026.12.14.48, and nbt-android-auto 2026.12.14"      # as wireless.sh says it; the last one is the package nbt-android-auto, whose version text is just that
 SSID = "nbt-wireless-"                               # and 4 random characters: a phone used in two cars must not mix them up
 # file here -> name in the NBT, mode
 FILES = [("src/controller/wireless.sh", "wireless.sh", "700"), ("src/controller/bmw_iap.sh", "bmw_iap.sh", "700"), ("build/btlink", "btlink", "700"),

@@ -42,7 +42,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 | Step | What to do |
 |---|---|
 | **1. The main program** | Install **nbt-aacp** by valinet, [version 2026.12.14.48 ↗](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d), as [its README ↗](https://github.com/valinet/nbt-aacp#install) says, then come back here for step 2. Windows: the `….exe`; macOS, Linux: the `…-python.zip` |
-| **2. Check it** | CarPlay or Android Auto works **over the cable**, and iDrive shows the right version: hold <kbd>BACK</kbd>, <kbd>OPTION</kbd> → **Settings** → **About**, the slot "(in use)" begins with **`2026.12.14.48`**. The version just before it, `2026.12.14.44`, is accepted too. With **any other version** nbt-wireless does not install and does not start |
+| **2. Check it** | CarPlay or Android Auto works **over the cable**, and iDrive shows the right version: hold <kbd>BACK</kbd>, <kbd>OPTION</kbd> → **Settings** → **About**, the slot "(in use)" begins with **`2026.12.14.48`**. The version just before it, `2026.12.14.44`, is accepted too, and so is the package nbt-android-auto `2026.12.14`. With **any other version** nbt-wireless does not install and does not start |
 | **3. The wireless patch** | Install **nbt-wireless**, this project, from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest). Windows: the `…-windows.zip`; macOS, Linux: the other `.zip`. See [Install](#install) |
 | **4. Check it** | CarPlay or Android Auto comes **without the cable**, and "About" shows [our mark](#check-the-result-in-idrive) |
 
@@ -51,7 +51,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 - The **original NBT** (iDrive 4). Not CIC, not NBT Evo, not EntryNav. **How to check:** <kbd>MENU</kbd> → Navigation → <kbd>OPTION</kbd> → at the bottom **Navigation system version**:
   the map's name must contain **NEXT**, for example `Road Map EUROPE EAST NEXT 2025`. In coding tools the unit is called `HU_NBT`.
 - **SSH root access** to the NBT and an **ENET cable**, both explained in nbt-aacp's README.
-- The USB Wi-Fi adapter **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`. It goes into the USB port where the phone's cable was. In this test version the **Archer T2U V3** (`2357:011f`, the same chip) is taken too: not tried in our car; one report that its Wi-Fi comes up.
+- The USB Wi-Fi adapter **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`. It goes into the USB port where the phone's cable was. The **Archer T2U V3** (`2357:011f`, the same chip) is taken too: not tried in our car; one report that its Wi-Fi comes up.
 - A computer: **Windows** 10 or 11, 64-bit, with nothing else to install; or **macOS or Linux** with [Python ↗](https://www.python.org/downloads/) 3.9 or newer (`python3 --version` shows it).
 - Your **phone paired** with the car over Bluetooth, and **"Maintain Bluetooth" off** in nbt-aacp's settings in iDrive (then restart the NBT and wait a minute).
 - Perhaps, the coding **`BTAS_IAP` = `aktiv`** in `HU_NBT`, with BimmerCode (expert mode) or E-Sys. Signs that it is off: the phone is on Bluetooth but wireless never starts, and iDrive shows no cover art
@@ -115,18 +115,18 @@ nbt-wireless is in the car already? Download and unpack the new version, connect
 - **Windows:** double-click `nbt-wireless.bat`, type **`U`**, then `yes`.
 - **macOS, Linux:** `python3 install.py update`
 
-It stops the old version, makes a backup, installs and starts the new one. Pairing, Wi-Fi name, your options and the automatic start stay as they were. Do the same after updating nbt-aacp.
+It stops the old version, makes a backup, installs and starts the new one. Pairing, Wi-Fi name, your options and the automatic start stay as they were. Installed nbt-aacp 2026.12.14.48 once more? Then do the same again.
 
 All options, also for Windows: [Details](docs/DETAILS.md#options-of-install).
 
 ### Check the result in iDrive
 
-Hold <kbd>BACK</kbd>, then <kbd>OPTION</kbd> → **Settings** → **About**. The line of the slot "(in use)" must show our mark, here for v2026.12.23:
+Hold <kbd>BACK</kbd>, then <kbd>OPTION</kbd> → **Settings** → **About**. The line of the slot "(in use)" must show our mark, here for v2026.12.25:
 
 | Your nbt-aacp | Look for | The whole line |
 |---|---|---|
-| The original one (most people) | **`W1223`** | `2026.12.14.48-W1223-be19f03d (in use)` |
-| With our [changed iDrive plugin](src/plugin/README.md) | **`nbt-w`** | `2026.12.14.48-be19f03d+nbt-w.12.23 (in use)` |
+| The original one (most people) | **`W1225`** | `2026.12.14.48-W1225-be19f03d (in use)` |
+| With our [changed iDrive plugin](src/plugin/README.md) | **`nbt-w`** | `2026.12.14.48-be19f03d+nbt-w.12.25 (in use)` |
 
 It looks like this, or similar (our car, with the changed plugin and an earlier version, so **your numbers will be different**):
 
@@ -140,7 +140,7 @@ The mark says that nbt-wireless is **installed**; whether it runs is what `statu
 `python3 install.py status` (Windows: **5 Status** in the menu) says what it is waiting for. The most frequent ones:
 
 - **It worked, and after a restart of the car nothing comes:** run `enable` (the last step of [Install](#install)).
-- **"no Wi-Fi adapter":** pull it out and plug it in again. Only the T2U Nano, `2357:011e`, is supported (this test version also takes the T2U V3, `2357:011f`).
+- **"no Wi-Fi adapter":** pull it out and plug it in again. Only the T2U Nano (`2357:011e`) and the T2U V3 (`2357:011f`) are taken.
 - **The phone is on Bluetooth, but nothing starts:** check the coding [`BTAS_IAP`](docs/DETAILS.md#the-coding-btas_iap).
 - **Android Auto does not come back after `stop` or `install`:** restart the NBT.
 

@@ -77,7 +77,7 @@ and are not removed by `uninstall`; its comparison with the backup lists them as
 |---|---|
 | Other cars | We have seen 50+ people write on social networks and other platforms that it works in theirs. The details below are from our own car |
 | Our car | An F31 with the original NBT; Wi-Fi adapter TP-Link Archer T2U Nano (AC600, chip RTL8821AU); 5 GHz, channel 36; the host program nbt-aacp 2026.12.14.48 (commit `be19f03`) |
-| This version in our car | v2026.12.23 is installed there. This test version ran in it on 2026-12-24 from memory, not installed: wireless CarPlay with the NBT's iPod program stopped connected 3 times out of 3, in 32 to 34 s, and the message on the screen was seen. Afterwards one waiting time in `wireless.sh` was made longer. `update` was not tried in a car |
+| This version in our car | v2026.12.23 with the check of the nbt-aacp version is installed there. What is new since then ran in it on 2026-12-24 from memory, not installed: wireless CarPlay with the NBT's iPod program stopped connected 3 times out of 3, in 32 to 34 s, and the message on the screen was seen; the renewal of the Android Auto Bluetooth service ran once, in an earlier form, with a phone that asks by itself. Afterwards one waiting time in `wireless.sh` was made longer. Connecting a silent phone's Bluetooth anew, the T2U V3 and `update` were not tried in our car |
 | Wireless CarPlay | on screen about 20–27 s after it was started, with the English connecting animation |
 | Wireless Android Auto | one Android phone (a Nothing Phone (1) with Android 15); a call to it was heard while CarPlay was playing |
 | Switching phones | without restarting the head unit: iPhone → Android about **20 s**, Android → iPhone about **22 s** (each measured once) |
@@ -86,7 +86,7 @@ and are not removed by `uninstall`; its comparison with the backup lists them as
 | Connecting animation | while CarPlay connects, an animation instead of the text page: the English one, with every iDrive language of the car (see [src/langas/](../src/langas/README.md)) |
 | Over the cable | each phone works when it is plugged in in place of the Wi-Fi adapter |
 | Installer | our own car was installed from macOS only; on Windows 11 and Linux we tried it over SSH against a make-believe NBT, and so the [experimental window](WINDOW.md) |
-| Tests without a car | 70 situations of the controller, each run in two shells (140 runs, 712 checks), plus tests of the installer, the touch pad, the connecting animation and the Bluetooth and Wi-Fi programs |
+| Tests without a car | 76 situations of the controller, each run in two shells (152 runs, 832 checks), plus tests of the installer, the touch pad, the connecting animation and the Bluetooth and Wi-Fi programs |
 
 ## Build it yourself
 

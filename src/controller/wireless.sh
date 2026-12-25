@@ -62,10 +62,11 @@ Z=$H/logs
 # on the disk: events.txt, every line of say at once (survives a sudden restart), and the full logs
 # of the last KEEP sessions
 KEEP=20
-# the only versions of the host program that this works with (install.py has the same). A later one looks
+# the only versions of the host program that this works with (install.py has the same): two of nbt-aacp, and
+# the package nbt-android-auto 2026.12.14, which calls itself just that. A later one looks
 # for phones in another way and has wireless CarPlay of its own, for the same adapter: with any other
 # version nothing of ours starts
-HOSTS="2026.12.14.44 2026.12.14.48"
+HOSTS="2026.12.14.44 2026.12.14.48 2026.12.14"
 
 say() {
   l="$(date +%T) $*"
@@ -98,7 +99,7 @@ host() {
   for v in $HOSTS; do
     case "$HV" in ${v}|${v}[-+]*) return 0 ;; esac
   done
-  HV="NOT STARTED: nbt-wireless works only with nbt-aacp ${HOSTS% *} and ${HOSTS#* }, this is ${HV:-an unknown version}"
+  HV="NOT STARTED: nbt-wireless works only with nbt-aacp 2026.12.14.44 and 2026.12.14.48, and nbt-android-auto 2026.12.14, this is ${HV:-an unknown version}"
   return 1
 }
 
