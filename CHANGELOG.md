@@ -14,8 +14,9 @@ version first, or remove it with `uninstall`.
   2026-12-23, with 2026.12.14.48 in one slot and a later nbt-aacp in the other: there ours stayed silent. With 2026.12.14.44 and with
   nbt-android-auto 2026.12.14, one owner each told us that wireless CarPlay works.
 
-- **Android phones that are on the car's Bluetooth and never start wireless Android Auto**, while the NBT waits for them. Five people reported it,
-  with Samsung and Xiaomi phones. Two steps, both only while the phone stays silent:
+- **For the few Android phones that are on the car's Bluetooth and never start wireless Android Auto**, while the NBT waits for them. Some people
+  reported it, with Samsung and Xiaomi phones; most phones start by themselves, and nothing changes for them. Two steps, both only while the
+  phone stays silent:
   - **The Bluetooth service is registered anew: first after 6 s, then every 35 s.** At most 20 times between two sessions, never while a phone
     asks or a channel is open. `AARENEW=0` in `conf` switches it off.
   - **The phone is connected to the car's Bluetooth anew, once**, after about 30 s of silence: the NBT disconnects it and calls it back, so that

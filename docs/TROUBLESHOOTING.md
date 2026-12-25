@@ -100,7 +100,7 @@ More in [Limits of the design](HOW-IT-WORKS.md#limits-of-the-design).
 Seen, and not solved.
 
 - **Some Android phones never start wireless Android Auto**, although CarPlay works without the cable and Android Auto works over the cable.
-  The NBT is ready and waits; the phone never asks for the connection over Bluetooth. Five people reported it, with Samsung and Xiaomi phones.
+  The NBT is ready and waits; the phone never asks for the connection over Bluetooth. Some people reported it, with Samsung and Xiaomi phones; most phones start by themselves.
   Since `v2026.12.25` the NBT registers the Bluetooth service anew while the phone is silent, and connects the phone's Bluetooth anew once.
   One [report](https://github.com/aurimelisprojects/nbt-wireless/discussions/8) so far: two phones that never started connect with it.
   Whether it works for you or not, please [tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports).
