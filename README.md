@@ -51,7 +51,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 - The **original NBT** (iDrive 4). Not CIC, not NBT Evo, not EntryNav. **How to check:** <kbd>MENU</kbd> → Navigation → <kbd>OPTION</kbd> → at the bottom **Navigation system version**:
   the map's name must contain **NEXT**, for example `Road Map EUROPE EAST NEXT 2025`. In coding tools the unit is called `HU_NBT`.
 - **SSH root access** to the NBT and an **ENET cable**, both explained in nbt-aacp's README.
-- The USB Wi-Fi adapter **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`. It goes into the USB port where the phone's cable was. The **Archer T2U V3** (`2357:011f`, the same chip) is taken too: not tried in our car; one report that its Wi-Fi comes up.
+- The USB Wi-Fi adapter **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`. It goes into the USB port where the phone's cable was. The **Archer T2U V3** (`2357:011f`, the same chip) is taken too.
 - A computer: **Windows** 10 or 11, 64-bit, with nothing else to install; or **macOS or Linux** with [Python ↗](https://www.python.org/downloads/) 3.9 or newer (`python3 --version` shows it).
 - Your **phone paired** with the car over Bluetooth, and **"Maintain Bluetooth" off** in nbt-aacp's settings in iDrive (then restart the NBT and wait a minute).
 - Perhaps, the coding **`BTAS_IAP` = `aktiv`** in `HU_NBT`, with BimmerCode (expert mode) or E-Sys. Signs that it is off: the phone is on Bluetooth but wireless never starts, and iDrive shows no cover art

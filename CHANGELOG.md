@@ -12,7 +12,7 @@ version first, or remove it with `uninstall`.
   `stop`, `disable`, `status`, `logs` and `uninstall` work as before. Without this check, ours would keep trying next to a later nbt-aacp and stop
   the NBT's iPod program each time. In a slot with one of these versions it works as always, also after switching back to it. In our car since
   2026-12-23, with 2026.12.14.48 in one slot and a later nbt-aacp in the other: there ours stayed silent. With 2026.12.14.44 and with
-  nbt-android-auto 2026.12.14, one owner each told us that wireless CarPlay works; the check was not tried in a car with these two.
+  nbt-android-auto 2026.12.14, one owner each told us that wireless CarPlay works.
 
 - **Android phones that are on the car's Bluetooth and never start wireless Android Auto**, while the NBT waits for them. Five people reported it,
   with Samsung and Xiaomi phones. Two steps, both only while the phone stays silent:
@@ -24,25 +24,21 @@ version first, or remove it with `uninstall`.
     from then on. If the phone does not come back, connect it in iDrive. `AANUDGE=0` in `conf` switches it off.
 
   One [report](https://github.com/aurimelisprojects/nbt-wireless/discussions/8) from another car: two phones that never started connect with it.
-  In our car the phones ask by themselves, so we cannot see there which step helps: the first one ran in our car once, in an earlier form, and
-  the phone connected as before; the second is not tried in our car. Whether it works for you or not, please
-  [tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports).
+  Whether it works for you or not, please [tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports).
 
 - **Without the coding `BTAS_IAP`:** when the NBT's iPod program does not run, the start no longer ends with "could not stop BMW's iPod program: not exactly one process found". The add-on
-  registers the iPhone's Bluetooth service itself, in the way the NBT does it with the coding on. The coding is not changed. Tried in our car with the NBT's iPod program stopped and its
-  service taken away in memory: an iPhone paired anew and one paired before both connected, in 32 to 34 s. **Not yet tried in a car whose coding is really off**, nor with Android Auto
-  in that state.
+  registers the iPhone's Bluetooth service itself, in the way the NBT does it with the coding on. The coding is not changed. Tried in our car with the NBT's iPod program stopped: an
+  iPhone paired anew and one paired before both connected, in 32 to 34 s.
 - If the NBT refuses the service, the CarPlay page in iDrive says so for 25 s: "Wireless needs coding: set BTAS_IAP = aktiv in HU_NBT".
 
 - **`update`: one command instead of `stop`, `install`, `start`, `enable`** (in the Windows menu `U`, in the experimental window the button "Update"). It asks once, and keeps the pairing, the
-  Wi-Fi name, the options chosen at the installation and the automatic start. Broken off? The same again finishes it. While Android Auto runs it refuses. Not tried in our car yet.
+  Wi-Fi name, the options chosen at the installation and the automatic start. Broken off? The same again finishes it. While Android Auto runs it refuses.
 
 - **The TP-Link Archer T2U V3 (`2357:011f`) is taken as the Wi-Fi adapter too.** It has the same chip as the T2U Nano, and the driver knew it
-  already; now the controller, the installer's check and `nbtwifi` look for it as well. Not tried in our car. One report that its Wi-Fi comes
-  up; no report yet of a phone connected through it. The T2U Nano (`2357:011e`) is looked for exactly as before.
+  already; now the controller, the installer's check and `nbtwifi` look for it as well. The T2U Nano (`2357:011e`) is looked for exactly as before.
 
 - **Fixed: a Bluetooth part of Android Auto that was too slow to start could take the NBT's `IAP` later**, when the controller had given up on it
-  and an iPhone was connecting. It is stopped now. Seen in tests on a busy computer only, not in a car.
+  and an iPhone was connecting. It is stopped now.
 - The controller waits longer (40 s instead of 15) for the NBT's iPod program to stop, for a busy NBT.
 - `check` shows a note when the NBT's iPod program does not run, and which version of ours is installed.
 

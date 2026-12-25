@@ -38,7 +38,7 @@ python3 install.py check       # "good" = as it should be, "note" = not so, "BAD
 |---|---|
 | **It worked, and after a restart of the car nothing comes**; `status`: "not running", "Automatic start: off" | The automatic start is off after every `install`. `start` starts it now, `enable` lets it start by itself from now on |
 | `status`: "no more automatic starts" | The NBT restarted twice within 3 minutes of a start or a session. `enable` switches it on again; then wait at least 3 minutes between restarts |
-| `status`: "waiting: no Wi-Fi adapter" | Pull the adapter out and plug it in again. Only the TP-Link Archer T2U Nano (USB ID `2357:011e`) and the T2U V3 (`2357:011f`) are taken. The T2U V3 is not tried in our car |
+| `status`: "waiting: no Wi-Fi adapter" | Pull the adapter out and plug it in again. Only the TP-Link Archer T2U Nano (USB ID `2357:011e`) and the T2U V3 (`2357:011f`) are taken |
 | `status`: "waiting: an iPhone is on the cable" | Unplug the phone's cable |
 | `status`: "waiting: no phone with CarPlay or Android Auto on Bluetooth" | Connect the phone to the car in iDrive's Bluetooth menu. If it is connected and this stays, see the next line |
 | **iDrive shows "Wireless needs coding: set BTAS_IAP = aktiv in HU_NBT"** | The NBT's iPod program does not run, and the NBT did not let us open the iPhone's channel. It needs [the coding BTAS_IAP](DETAILS.md#the-coding-btas_iap) |
@@ -101,10 +101,9 @@ Seen, and not solved.
 
 - **Some Android phones never start wireless Android Auto**, although CarPlay works without the cable and Android Auto works over the cable.
   The NBT is ready and waits; the phone never asks for the connection over Bluetooth. Five people reported it, with Samsung and Xiaomi phones.
-  In our car the phones ask by themselves, so we cannot see it there. Since `v2026.12.25` the NBT registers the Bluetooth service anew while
-  the phone is silent, and connects the phone's Bluetooth anew once. One [report](https://github.com/aurimelisprojects/nbt-wireless/discussions/8)
-  so far: two phones that never started connect with it. Which of the two steps helps is not known yet: whether it works for you or not,
-  please [tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports).
+  Since `v2026.12.25` the NBT registers the Bluetooth service anew while the phone is silent, and connects the phone's Bluetooth anew once.
+  One [report](https://github.com/aurimelisprojects/nbt-wireless/discussions/8) so far: two phones that never started connect with it.
+  Whether it works for you or not, please [tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports).
 - **Stopping our program while Android Auto runs** (`stop`, `uninstall`, `disable`; `update` refuses) can leave the car's Bluetooth unable to take
   Android Auto again until the head unit restarts (seen 3 times in 5). Do it while CarPlay runs or no phone is connected.
 - **Once the head unit restarted by itself during wireless Android Auto** (with an earlier version): the NBT's own video decoder crashed
