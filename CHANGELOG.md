@@ -35,9 +35,6 @@ version first, or remove it with `uninstall`.
 - **`update`: one command instead of `stop`, `install`, `start`, `enable`** (in the Windows menu `U`, in the experimental window the button "Update"). It asks once, and keeps the pairing, the
   Wi-Fi name, the options chosen at the installation and the automatic start. Broken off? The same again finishes it. While Android Auto runs it refuses.
 
-- **The TP-Link Archer T2U V3 (`2357:011f`) is taken as the Wi-Fi adapter too.** It has the same chip as the T2U Nano, and the driver knew it
-  already; now the controller, the installer's check and `nbtwifi` look for it as well. The T2U Nano (`2357:011e`) is looked for exactly as before.
-
 - **Fixed: a Bluetooth part of Android Auto that was too slow to start could take the NBT's `IAP` later**, when the controller had given up on it
   and an iPhone was connecting. It is stopped now.
 - The controller waits longer (40 s instead of 15) for the NBT's iPod program to stop, for a busy NBT.

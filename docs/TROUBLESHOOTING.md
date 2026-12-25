@@ -38,7 +38,7 @@ python3 install.py check       # "good" = as it should be, "note" = not so, "BAD
 |---|---|
 | **It worked, and after a restart of the car nothing comes**; `status`: "not running", "Automatic start: off" | The automatic start is off after every `install`. `start` starts it now, `enable` lets it start by itself from now on |
 | `status`: "no more automatic starts" | The NBT restarted twice within 3 minutes of a start or a session. `enable` switches it on again; then wait at least 3 minutes between restarts |
-| `status`: "waiting: no Wi-Fi adapter" | Pull the adapter out and plug it in again. Only the TP-Link Archer T2U Nano (USB ID `2357:011e`) and the T2U V3 (`2357:011f`) are taken |
+| `status`: "waiting: no Wi-Fi adapter" | Pull the adapter out and plug it in again. Only the TP-Link Archer T2U Nano with the USB ID `2357:011e` is supported |
 | `status`: "waiting: an iPhone is on the cable" | Unplug the phone's cable |
 | `status`: "waiting: no phone with CarPlay or Android Auto on Bluetooth" | Connect the phone to the car in iDrive's Bluetooth menu. If it is connected and this stays, see the next line |
 | **iDrive shows "Wireless needs coding: set BTAS_IAP = aktiv in HU_NBT"** | The NBT's iPod program does not run, and the NBT did not let us open the iPhone's channel. It needs [the coding BTAS_IAP](DETAILS.md#the-coding-btas_iap) |

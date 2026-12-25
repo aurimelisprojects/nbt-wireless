@@ -16,10 +16,6 @@ for m in hide "hide on"; do
   { BE; blk 3 05ac 12a8 00; } | t "iPhone without the adapter" "$m" "iPhone on the cable" 1; done
 cat $A | t "adapter" hide "nothing -> nothing" 2; cat $A | t "adapter" "hide on" "wireless bridge" 1
 { BE; blk 7 2357 011e 00; } | t "adapter at another address" "hide on" "wireless bridge" 1
-{ BE; blk 2 2357 011f 00; } | t "T2U V3 (011f) without us" "" "Android? 2357:011f*" 1
-{ BE; blk 2 2357 011f 00; } | t "T2U V3 (011f)" hide "nothing -> nothing" 2; { BE; blk 2 2357 011f 00; } | t "T2U V3 (011f)" "hide on" "wireless bridge" 1
-{ BE; blk 2 2357 011f 00; blk 3 05ac 12a8 00; } | t "T2U V3+iPhone" hide "iPhone on the cable -> iPhone on the cable" 2
-{ BE; blk 2 0bda 011f 00; } | t "another maker's 011f stays in the list" hide "Android? 0bda:011f*" 1
 { cat $A; blk 5 0781 5581 08; } | t "adapter+USB stick (08)" "hide on" "wireless bridge" 1
 { cat $A; blk 5 0781 5581 00; } | t "adapter+USB stick (00)" "hide on" "Android? 0781:5581 -> nothing*wireless bridge" 13
 { BE; blk 3 05ac 12a8 00; } > $LIST; for m in "" hide; do rm -f $W/u/*; [ -n "$m" ] && echo $$ > $W/u/hide; $W/bin/usb | cmp -s - $LIST && echo "  ok   [$m] without the adapter the list is byte for byte the original" || { echo "BAD  the list was changed [$m]"; BAD=1; }; done

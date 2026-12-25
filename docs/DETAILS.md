@@ -86,7 +86,7 @@ and are not removed by `uninstall`; its comparison with the backup lists them as
 | Connecting animation | while CarPlay connects, an animation instead of the text page: the English one, with every iDrive language of the car (see [src/langas/](../src/langas/README.md)) |
 | Over the cable | each phone works when it is plugged in in place of the Wi-Fi adapter |
 | Installer | our own car was installed from macOS only; on Windows 11 and Linux we tried it over SSH against a make-believe NBT, and so the [experimental window](WINDOW.md) |
-| Tests without a car | 76 situations of the controller, each run in two shells (152 runs, 832 checks), plus tests of the installer, the touch pad, the connecting animation and the Bluetooth and Wi-Fi programs |
+| Tests without a car | 75 situations of the controller, each run in two shells (150 runs, 816 checks), plus tests of the installer, the touch pad, the connecting animation and the Bluetooth and Wi-Fi programs |
 
 ## Build it yourself
 

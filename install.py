@@ -280,7 +280,7 @@ class Installer:
         for src, _, _ in FILES + LFILES:
             if not os.path.isfile(os.path.join(ROOT, src)): line("missing here: %s (use the release's zip, or run ./build.sh)" % src, False)
         st = self.cat("/fs/ram3/nbt-aa-state").decode("utf-8", "replace"); m = re.search(r"state=(\S+)", st); line("host program runs", bool(m), m[1] if m else "", False)
-        usb = self.sh(LIB + "/usr/sbin/usb", ok=False); line("Wi-Fi adapter (2357:011e or 2357:011f) is plugged in", "0x2357" in usb and ("0x011e" in usb or "0x011f" in usb), "", False)
+        usb = self.sh(LIB + "/usr/sbin/usb", ok=False); line("Wi-Fi adapter (2357:011e) is plugged in", "0x2357" in usb and "0x011e" in usb, "", False)
         ipod = "dev=/dev/IAP1" in self.sh("pidin ar"); line("the NBT's iPod program runs", ipod, "" if ipod else "the coding BTAS_IAP is probably off; wireless then opens the iPhone's channel itself. If it does not connect: docs/DETAILS.md", False)
         line("no phone on the cable", "0x05ac" not in usb and not re.search("0x18d1(?s:.*?)0x2d0[01]", usb), "", False)
         v = self.running(); line("our programs do not run", not v, "; ".join(x.strip()[:60] for x in v), False)

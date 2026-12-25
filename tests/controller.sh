@@ -26,7 +26,7 @@ key_connecting cable_connecting cp_connecting adapter_connecting stop_connecting
 diagnostics stuck stuck_call stuck_no_help bt_silent stuck_returning knob_waiting $ANY_T \
 aabt_ended aabt_late uncoded uncoded_android $SWITCH_T $HOLD_T"
 ALL="${*:-basic known_wifi vanishes cold cold_iphone cable android leaves breaks crashes bmw \
-ignition short_ignition no_key adapter no_adapter address t2u_v3 restart kill9 kill9_bmw bmw_recovery \
+ignition short_ignition no_key adapter no_adapter address restart kill9 kill9_bmw bmw_recovery \
 stale_pid three_at_once second_bt guard reboots other_version stopping $FOUND_T}"
 [ -x $HERE/build/ns ] || sh $HERE/build.sh ||
   { echo "BAD  the test program was not built"; exit 2; }
@@ -207,7 +207,6 @@ kill -0 $(cat $T/c/wifi 2>/dev/null) 2>/dev/null &&
   echo "two nbtwifi at the same time" >> $T/c/errors
 [ -n "$(cat $T/c/bmwruns 2>/dev/null)" ] && :
 echo $$ > $T/c/wifi
-echo "$NBTWIFI_ADAPTER" >> $T/c/wadapter
 trap 'exit 0' 15
 was=
 j=
@@ -331,7 +330,6 @@ Y
 kill -0 $(cat $T/c/wifi 2>/dev/null) 2>/dev/null &&
   echo "two nbtwifi at the same time" >> $T/c/errors
 echo $$ > $T/c/wifi
-echo "$NBTWIFI_ADAPTER" >> $T/c/wadapter
 trap 'exit 0' 15
 echo "  1.0 Android Auto: listening on 192.168.77.1:5288, our address (BSSID) 66:77:88:99:aa:cc"
 echo "  1.0 waiting for nbt_carplay"
@@ -568,7 +566,6 @@ for sc in $ALL; do
       ctl
       connected 1
       OK "connected by itself" '[ "$(L "iPhone connected$")" = 1 ]'
-      OK "nbtwifi was told the adapter: the T2U Nano" '[ "$(tail -1 $T/c/wadapter)" = 2357:011e ]'
       OK "the adapter was not tried as an Android phone (or once, before the controller)" \
         '[ "$(grep -c 2357 $T/c/ns.log)" -le 1 ]'
       sleep 10
@@ -1097,28 +1094,6 @@ for sc in $ALL; do
       usbset $IP
       until_ 30 '[ "$(wired)" = 2 ]'
       OK "and a second time" '[ "$(wired)" = 2 ] && [ ! -e $T/bin/usb ] && [ ! -f $T/c/wifi ]'
-      finish
-      ;;
-    t2u_v3)
-      setup 2:2357:011f:00
-      ns
-      ctl
-      connected 1
-      OK "T2U V3 (2357:011f): connected by itself" '[ "$(L "iPhone connected$")" = 1 ]'
-      OK "nbtwifi was told the adapter: the T2U V3" '[ "$(tail -1 $T/c/wadapter)" = 2357:011f ]'
-      OK "the T2U V3 was not tried as an Android phone (or once, before the controller)" \
-        '[ "$(grep -c 2357 $T/c/ns.log)" -le 1 ]'
-      usbset
-      sleep 3
-      usbset 7:2357:011e:00
-      connected 2
-      OK "then a T2U Nano instead: connected again, nbtwifi was told the Nano" \
-        '[ "$(L "iPhone connected$")" = 2 ] && [ "$(tail -1 $T/c/wadapter)" = 2357:011e ]'
-      usbset
-      sleep 3
-      usbset 5:0bda:011f:00
-      sleep 12
-      OK "another maker's 011f is not an adapter: no third start" '[ "$(L "iPhone connected$")" = 2 ] && [ "$(wc -l < $T/c/wadapter)" -eq 2 ]'
       finish
       ;;
     address)
