@@ -27,8 +27,8 @@ version first, or remove it with `uninstall`.
   Whether it works for you or not, please [tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports).
 
 - **Without the coding `BTAS_IAP`:** when the NBT's iPod program does not run, the start no longer ends with "could not stop BMW's iPod program: not exactly one process found". The add-on
-  registers the iPhone's Bluetooth service itself, in the way the NBT does it with the coding on. The coding is not changed. Tried in our car with the NBT's iPod program stopped: an
-  iPhone paired anew and one paired before both connected, in 32 to 34 s.
+  registers the iPhone's Bluetooth service itself, in the way the NBT does it with the coding on. The coding is not changed. Tried in our car: an iPhone paired anew and
+  one paired before both connected, in 32 to 34 s.
 - If the NBT refuses the service, the CarPlay page in iDrive says so for 25 s: "Wireless needs coding: set BTAS_IAP = aktiv in HU_NBT".
 
 - **`update`: one command instead of `stop`, `install`, `start`, `enable`** (in the Windows menu `U`, in the experimental window the button "Update"). It asks once, and keeps the pairing, the
