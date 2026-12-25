@@ -13,7 +13,7 @@ It is an add-on for **[valinet/nbt-aacp ↗](https://github.com/valinet/nbt-aacp
 That project does the picture, the sound and the controls; this one only replaces the cable. All credit for the host program goes
 to its authors.
 
-**It works, and not only in our car.** 750+ downloads in the first three days, and we have seen 50+ people write on social networks
+**It works, and not only in our car.** 1,600+ downloads in the first five days, and we have seen 50+ people write on social networks
 and other platforms that it works in theirs.
 
 > [!WARNING]
@@ -29,6 +29,9 @@ Links with ↗ lead to other projects' pages. To keep this page open, open a lin
 ## Features
 
 - **Wireless CarPlay and Android Auto.** The phone connects by itself. Any phone paired with the car may connect; iPhone and Android take turns without a restart of the head unit.
+- **Android phones that stay silent:** some phones never ask the car for the wireless connection. The NBT tries to wake them by itself, and remembers what helped each phone.
+- **Usually no coding needed:** with `BTAS_IAP` off, nbt-wireless opens the Bluetooth channel itself.
+- **Update in one step:** `U` in the Windows menu, or `install.py update`.
 - **The cable keeps working:** in our car, plugged in in place of the Wi-Fi adapter.
 - **Nothing of the NBT is changed:** everything is inside nbt-aacp's folder, and `uninstall` removes it.
 - **Extras:** a [connecting animation](docs/DETAILS.md#the-connecting-animation) on 1280x480 screens, the [iDrive Touch pad](docs/DETAILS.md#the-idrive-touch-pad) as a knob (optional).
@@ -41,7 +44,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 
 | Step | What to do |
 |---|---|
-| **1. The main program** | Install **nbt-aacp** by valinet, [version 2026.12.14.48 ↗](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d), as [its README ↗](https://github.com/valinet/nbt-aacp#install) says, then come back here for step 2. Windows: the `….exe`; macOS, Linux: the `…-python.zip` |
+| **1. The main program** | Install **nbt-aacp** by valinet, [version 2026.12.14.48 ↗](https://github.com/valinet/nbt-aacp/releases/tag/v2026.12.14.48-be19f03d), as [its README ↗](https://github.com/valinet/nbt-aacp#install) says, then come back here for step 2. Take **exactly this version**, not the newest one. Windows: the `….exe`; macOS, Linux: the `…-python.zip` |
 | **2. Check it** | CarPlay or Android Auto works **over the cable**, and iDrive shows the right version: hold <kbd>BACK</kbd>, <kbd>OPTION</kbd> → **Settings** → **About**, the slot "(in use)" begins with **`2026.12.14.48`**. The version just before it, `2026.12.14.44`, is accepted too, and so is the package nbt-android-auto `2026.12.14`. With **any other version** nbt-wireless does not install and does not start |
 | **3. The wireless patch** | Install **nbt-wireless**, this project, from [our latest release](https://github.com/aurimelisprojects/nbt-wireless/releases/latest). Windows: the `…-windows.zip`; macOS, Linux: the other `.zip`. See [Install](#install) |
 | **4. Check it** | CarPlay or Android Auto comes **without the cable**, and "About" shows [our mark](#check-the-result-in-idrive) |
@@ -54,8 +57,8 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
 - The USB Wi-Fi adapter **TP-Link Archer T2U Nano (AC600)**, USB ID `2357:011e`. It goes into the USB port where the phone's cable was.
 - A computer: **Windows** 10 or 11, 64-bit, with nothing else to install; or **macOS or Linux** with [Python ↗](https://www.python.org/downloads/) 3.9 or newer (`python3 --version` shows it).
 - Your **phone paired** with the car over Bluetooth, and **"Maintain Bluetooth" off** in nbt-aacp's settings in iDrive (then restart the NBT and wait a minute).
-- Perhaps, the coding **`BTAS_IAP` = `aktiv`** in `HU_NBT`, with BimmerCode (expert mode) or E-Sys. Signs that it is off: the phone is on Bluetooth but wireless never starts, and iDrive shows no cover art
-  when music plays from an iPhone over Bluetooth ([more about it](docs/DETAILS.md#the-coding-btas_iap)).
+- Coding is usually not needed. Only if the CarPlay page in iDrive says "Wireless needs coding", set **`BTAS_IAP` = `aktiv`** in `HU_NBT`, with BimmerCode (expert mode) or E-Sys
+  ([more about it](docs/DETAILS.md#the-coding-btas_iap)).
 
 ## Install
 
@@ -74,7 +77,7 @@ Two programs from two projects, in this order. nbt-wireless goes on top of nbt-a
    | **3 Start** | starts it now, until the next restart |
    | **4 Enable** | when CarPlay or Android Auto has worked for a while: from now on it starts by itself. **Without this, nothing comes after a restart of the car** |
 
-This way is new, and has not been tried with a real NBT yet; what it puts into the car is what the other way puts there. [Tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports) how it went.
+[Tell us](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=car-reports) how it went.
 
 Nothing is installed on your computer: Python is in the folder. Keep the folder, your backup is in it. Where this page or another one says `python3 install.py status`, choose **Status** in the menu; the same for every other command.
 
@@ -141,7 +144,7 @@ The mark says that nbt-wireless is **installed**; whether it runs is what `statu
 
 - **It worked, and after a restart of the car nothing comes:** run `enable` (the last step of [Install](#install)).
 - **"no Wi-Fi adapter":** pull it out and plug it in again. Only the T2U Nano, `2357:011e`, is supported.
-- **The phone is on Bluetooth, but nothing starts:** check the coding [`BTAS_IAP`](docs/DETAILS.md#the-coding-btas_iap).
+- **The phone is on Bluetooth, but nothing starts:** keep it unlocked and wait 3 minutes, the NBT tries to wake it. Still nothing? [What to look at](docs/TROUBLESHOOTING.md).
 - **Android Auto does not come back after `stop` or `install`:** restart the NBT.
 
 **[All cases and what to do: Troubleshooting](docs/TROUBLESHOOTING.md)**. Not solved? Write it under [Problems](https://github.com/aurimelisprojects/nbt-wireless/discussions/new?category=problems). Problems that also happen over the cable belong to [nbt-aacp ↗](https://github.com/valinet/nbt-aacp).
